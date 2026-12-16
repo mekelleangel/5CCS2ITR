@@ -1,0 +1,76 @@
+import rospy
+from move_base_msgs.msg import MoveBaseGoal
+from tf.transformations import quaternion_from_euler
+from geometry_msgs.msg import Twist
+
+from publishers import velocity_publisher
+
+### variables ###
+
+cmd_zero = Twist() # 0 velocity command
+
+cmd_rotate = Twist()
+cmd_rotate.linear.x = 0.0
+cmd_rotate.angular.z = 0.5 # turning at 0.5 rad/sec...
+
+ROTATION_TIME = 2 # ...means will rotate 1 radian (57.30 deg) in 2 secs...
+ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowance
+
+### functions ###
+
+def rotate():
+    """
+    rotate bot by 1 radian (57 degrees)
+    sends command then waits for rotation to complete
+    before sending stop cmd
+    """
+    publisher = velocity_publisher()
+    start = rospy.Time.now()
+    rate = rospy.Rate(10)
+
+    while ((rospy.Time.now() - start).to_sec() < ROTATION_TIME
+           and not rospy.is_shutdown()):
+        publisher.publish(cmd_rotate)
+        rate.sleep()
+
+    publisher.publish(cmd_zero)
+    rate.sleep()
+
+    return True
+
+def coords(location):
+    """go to centre of rooms for yolo"""
+    if location.lower() == "pantry":
+        return [2.0, 8.0, 0.0]
+    if location.lower() == "lobby":
+        return [6.0, 3.3, 0.0]
+    if location.lower() == "front_desk":
+        return [2.0, 3.0, 0.0]
+    if location.lower() == "b":
+        return [6.0, 8.0, 0.0]
+    if location.lower() == "c":
+        return [10.5, 8.0, 0.0]
+    if location.lower() == "f":
+        return [10.4, 2.6, 0.0]
+    return [6.0, 3.3, 0.0] #go back to lobby if all fails
+
+
+def create_move_goal(location):
+    x, y, yaw = coords(location)
+    q = quaternion_from_euler(0, 0, yaw)
+
+    goal = MoveBaseGoal()
+    
+    goal.target_pose.header.frame_id = "map"
+    goal.target_pose.header.stamp = rospy.Time.now()
+
+    goal.target_pose.pose.position.x = x
+    goal.target_pose.pose.position.y = y
+
+    goal.target_pose.pose.orientation.x = q[0]
+    goal.target_pose.pose.orientation.y = q[1]
+    goal.target_pose.pose.orientation.z = q[2]
+    goal.target_pose.pose.orientation.w = q[3]
+
+    return goal
+

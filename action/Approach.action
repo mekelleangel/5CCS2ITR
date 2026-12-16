@@ -1,0 +1,7 @@
+---
+bool success
+float32 distance
+time last_seen
+---
+float32 distance
+float32 bearing

@@ -105,3 +105,29 @@ class Yolo:
             detections.append(d)
 
         return detections
+
+
+import tf2_ros as tf2
+def img_callback(self, msg):
+    try:
+        transform = self.tf_buffer.lookup_transform(
+            "map",
+            "base_footprint",
+            msg.header.stamp,
+            rospy.Duration(1)
+        )
+    except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
+        rospy.logwarn("Could not get pose for image at %s: %s", msg.header.stamp)
+        return
+
+    if transform is not None:
+
+    cv_image = self.bridge.imgmsg_to_cv2(
+        msg,
+        desired_encoding="bgr8"
+    )
+    self.latest_image = {
+        "header": msg.header,
+        "image": cv_image,
+        "transform": transform
+    }

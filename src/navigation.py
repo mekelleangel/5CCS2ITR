@@ -1,7 +1,8 @@
 import rospy
+import tf2_ros as tf2
 from move_base_msgs.msg import MoveBaseGoal
-from tf.transformations import quaternion_from_euler
-from geometry_msgs.msg import Twist
+from tf.transformations import quaternion_from_euler, euler_from_quaternion
+from geometry_msgs.msg import Twist, Pose2D
 
 from publishers import velocity_publisher
 
@@ -37,6 +38,34 @@ def rotate():
     rate.sleep()
 
     return True
+
+def room_at(x, y):
+    '''identify what room we're in based on given coordinates'''
+
+def orient(self, target_frame="map", source_frame="base_footprint", stamp=rospy.Time.now(), duration=1):
+    try:
+        transform = self.tf_buffer.lookup_transform(
+            target_frame,
+            source_frame,
+            stamp,
+            rospy.Duration(duration)
+        )
+    except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
+        rospy.logwarn("Could not get pose")
+        return None
+
+    pose = Pose2D()
+    pose.x = transform.transform.translation.x
+    pose.y = transform.transform.translation.y
+
+    rotation = transform.transform.rotation
+    quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
+    roll, pitch, yaw = euler_from_quaternion(quaternion)
+    pose.theta = yaw
+
+    # also find what room we in and return it as pose, room?
+
+    return pose
 
 def coords(location):
     """go to centre of rooms for yolo"""

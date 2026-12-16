@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
 # coding=utf-8
-import rospy
+
 from cv_bridge import CvBridge
 import cv2
 from yolov4 import Detector
+from itr_coursework.msg import YOLODetection
 
 
-from sensor_msgs.msg import Image
-from resit_coursework.srv import YOLOLastFrame, YOLOLastFrameResponse
-from resit_coursework.msg import YOLODetection
-
-
-class Yolo:
+class YoloDetector:
     def __init__(self):
         self.bridge = CvBridge()
-        self.cv_image = None
         self.detector = Detector(
             gpu_id = 0,
             config_path = "/opt/darknet/cfg/yolov4.cfg",
@@ -22,43 +17,29 @@ class Yolo:
             lib_darknet_path = "/opt/darknet/libdarknet.so",
             meta_path = "/home/k23046260/ros_ws/src/resit_coursework/cfg/coco.data"
         )
-        self.cam_subs = rospy.Subscriber(
-            "/camera/image",
-            Image,
-            self.img_callback
-        )
-        self.yolo_srv = rospy.Service(
-            '/detect_frame',
-            YOLOLastFrame,
-            self.yolo_service
-        )
 
-    def img_callback(self, msg):
-        self.cv_image = self.bridge.imgmsg_to_cv2(
-            msg,
+    def detect(self, ros_img_msg):
+        img_arr = self._format_image(ros_img_msg)
+        detections = self._make_detections(img_arr)
+        return detections
+
+    def _format_image(self, ros_img_msg):
+        cv_image = self.bridge.imgmsg_to_cv2(
+            ros_img_msg, 
             desired_encoding="bgr8"
         )
-
-    def yolo_service(self, request):
-        response = YOLOLastFrameResponse()
-        if self.cv_image is None:
-            return response
-
-        cv_image = self.cv_image.copy()
-        img_arr = cv2.resize(
-            cv_image,
+        return cv2.resize(
+            cv_image.copy(),
             (
                 self.detector.network_width(),
                 self.detector.network_height()
             )
         )
-        rospy.loginfo("Before perform_detect()")
-
+    
+    def _make_detections(self, img_arr):
         detections = self.detector.perform_detect(
             image_path_or_buf=img_arr,
         )
-        rospy.loginfo("after perform_detect()")
-
         for detection in detections:
             d = YOLODetection(
                 detection.class_name,
@@ -68,6 +49,8 @@ class Yolo:
                 detection.width,
                 detection.height
             )
-            response.detections.append(d)
+            detections.append(d)
 
-        return response
+        return detections
+
+

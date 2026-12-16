@@ -8,8 +8,8 @@ from move_base_msgs.msg import MoveBaseAction
 
 from resit_coursework.srv import YOLOLastFrame
 
-from scripts.call_handler import CallHandler
-from navigation import create_move_goal
+from src import CallHandler
+from src.navigation import create_move_goal
 
 from states import (
     AwaitCall,
@@ -26,7 +26,6 @@ from callbacks import (
     goal_callback
 )
 
-from scripts.yolo_server import Yolo
 
 
 '''

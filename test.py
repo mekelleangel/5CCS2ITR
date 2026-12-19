@@ -108,43 +108,58 @@ class Pose2D:
 
 
 
+class NumTypeError(ValueError):
+    def __init__(self, bad_value):
+        self.bad_value = bad_value
+        super().__init__(
+            f"Cannot assign NumType to non-numeral: {bad_value!r}"
+        )
+
+class NumTypeMeta(type):
+    def __call__(cls, n):
+        if n is None: return n
+        return self.numtype(n)
+    
+    def numtype(self, n):
+        """
+        Return a numeric value (int, float, Decimal, or Fraction),
+        or raise exception if invalid.
+        """
+        if isinstance(n, bool):
+            raise NumTypeError(n)
+
+        if isinstance(n, numbers.Real):
+            if math.isnan(n):
+                raise self.NumTypeError(n)
+            return n
+
+        if isinstance(n, str):
+            cleaned = n.strip().replace(",", "")
+            if not cleaned:
+                raise self.NumTypeError(n)
+
+            # Try standard float/int strings first (handles "42", "-2.5", "inf", "-0.0")
+            try:
+                val = float(cleaned)
+                if math.isnan(val):
+                    raise self.NumTypeError(n)
+                return val
+            except ValueError:
+                pass
+
+            # Fall back to fractions like "1/2" or "-3/4"
+            try:
+                return Fraction(cleaned)
+            except (ValueError, ZeroDivisionError):
+                raise self.NumTypeError(n)
+
+        raise self.NumTypeError(n)
 
 
-def to_number(x):
-    """
-    Return a numeric value (int, float, Decimal, or Fraction),
-    or None if invalid.
-    """
-    if isinstance(x, bool):
-        return None
 
-    if isinstance(x, numbers.Real):
-        return None if math.isnan(x) else x
-
-    if isinstance(x, str):
-        cleaned = x.strip().replace(",", "")
-        if not cleaned:
-            return None
-
-        # Try standard float/int strings first (handles "42", "-2.5", "inf", "-0.0")
-        try:
-            val = float(cleaned)
-            return None if math.isnan(val) else val
-        except ValueError:
-            pass
-
-        # Fall back to fractions like "1/2" or "-3/4"
-        try:
-            return Fraction(cleaned)
-        except (ValueError, ZeroDivisionError):
-            return None
-
-    return None
-
-
-def is_number(x):
-    return to_number(x) is not None
-
+class NumType(metaclass=NumTypeMeta):
+    pass
+    
 
     
 class AxisRange:
@@ -162,12 +177,12 @@ class AxisRange:
 
 
     def __init__(self, lower = None, upper = None):
-        lower = to_number(lower)
-        upper = to_number(upper)
+        lower = NumType(lower)
+        upper = NumType(upper)
         
         if lower is None or upper is None:
             self._lower, self._upper = lower, upper
-
+        
         else:
             self._lower = min(lower, upper)
             self._upper = max(lower, upper)
@@ -198,7 +213,8 @@ class AxisRange:
     def upper(self): return self._upper
 
     @lower.setter
-    def lower(self, value):
+    def lower(self, v):
+        value = NumType(v)        
         if value is None or self.upper is None:
             self._lower = value
         else:
@@ -206,7 +222,8 @@ class AxisRange:
             self._upper = max(value, self.upper)
 
     @upper.setter
-    def upper(self, value):
+    def upper(self, v):
+        value = NumType(v)
         if value is None or self.lower is None:
             self._upper = value
         else:

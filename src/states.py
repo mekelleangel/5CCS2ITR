@@ -2,7 +2,7 @@ import rospy
 import smach
 
 from src.publishers import velocity_publisher
-from src.navigation import rotate, ROTATION_MAX, cmd_zero
+from src.navigation import rotate, ROTATION_MAX, CMD_ZERO
 
 
 class AwaitCall(smach.State):
@@ -17,7 +17,7 @@ class AwaitCall(smach.State):
 
     def execute(self, userdata):
         while not self.handler.has_call and not rospy.is_shutdown():
-            self.publisher.publish(cmd_zero)
+            self.publisher.publish(CMD_ZERO)
             rospy.sleep(0.1)
 
         userdata.owner_room = self.handler.owner_room
@@ -86,10 +86,10 @@ class SearchItem(smach.State):
         detector = YoloDetector(userdata.item)
 
         while not detector.found_target and not rospy.is_shutdown():
-            self.publisher.publish(cmd_rotate)
+            self.publisher.publish(CMD_ROTATE)
             rate.sleep()
         
-        self.publisher.publish(cmd_zero)
+        self.publisher.publish(CMD_ZERO)
         userdata.message = f"{userdata.item} found in pantry"
         return "found"
 
@@ -112,16 +112,16 @@ class SearchPerson(smach.State):
         detector = YoloDetector("person")
         start = rospy.Time.now()
         while (rospy.Time.now() - start).to_sec() < 30 and not rospy.is_shutdown():
-            self.publisher.publish(cmd_rotate)
+            self.publisher.publish(CMD_ROTATE)
 
             if detector.found_target:
-                self.publisher.publish(cmd_zero)
+                self.publisher.publish(CMD_ZERO)
                 userdata.message = f"I am delivering the requested {userdata.item}"
                 return "person"
             
             rate.sleep()
 
-        self.publisher.publish(cmd_zero)
+        self.publisher.publish(CMD_ZERO)
         userdata.message = f"Nobody was available to collect the {userdata.item} in room {userdata.delivery_room}"
         return "missing"
 """

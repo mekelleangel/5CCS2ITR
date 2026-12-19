@@ -1,9 +1,8 @@
 import rospy
 import smach
 
-
-from publishers import velocity_publisher
-from navigation import rotate, ROTATION_MAX, cmd_zero
+from src.publishers import velocity_publisher
+from src.navigation import rotate, ROTATION_MAX, cmd_zero
 
 
 class AwaitCall(smach.State):

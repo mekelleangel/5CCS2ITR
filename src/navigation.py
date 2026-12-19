@@ -19,32 +19,17 @@ ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowan
 
 ### functions ###
 
-def rotate():
-    """
-    rotate bot by 1 radian (57 degrees)
-    sends command then waits for rotation to complete
-    before sending stop cmd
-    """
-    publisher = velocity_publisher()
-    start = rospy.Time.now()
-    rate = rospy.Rate(10)
 
-    while ((rospy.Time.now() - start).to_sec() < ROTATION_TIME
-           and not rospy.is_shutdown()):
-        publisher.publish(cmd_rotate)
-        rate.sleep()
+def orient(pose):
+    '''
+    get a Pose2D type and calculate which room robot is in
+    Pose2D has attributes Pose2D.x Pose2D.y Pose2D.theta
+    '''
+    
 
-    publisher.publish(cmd_zero)
-    rate.sleep()
-
-    return True
-
-def room_at(x, y):
-    '''identify what room we're in based on given coordinates'''
-
-def orient(self, target_frame="map", source_frame="base_footprint", stamp=rospy.Time.now(), duration=1):
+def get_pose(target_frame="map", source_frame="base_footprint", stamp=rospy.Time.now(), duration=1):
     try:
-        transform = self.tf_buffer.lookup_transform(
+        transform = tf2.Buffer().lookup_transform(
             target_frame,
             source_frame,
             stamp,
@@ -62,8 +47,6 @@ def orient(self, target_frame="map", source_frame="base_footprint", stamp=rospy.
     quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
     roll, pitch, yaw = euler_from_quaternion(quaternion)
     pose.theta = yaw
-
-    # also find what room we in and return it as pose, room?
 
     return pose
 
@@ -103,3 +86,24 @@ def create_move_goal(location):
 
     return goal
 
+
+
+def rotate():
+    """
+    rotate bot by 1 radian (57 degrees)
+    sends command then waits for rotation to complete
+    before sending stop cmd
+    """
+    publisher = velocity_publisher()
+    start = rospy.Time.now()
+    rate = rospy.Rate(10)
+
+    while ((rospy.Time.now() - start).to_sec() < ROTATION_TIME
+           and not rospy.is_shutdown()):
+        publisher.publish(cmd_rotate)
+        rate.sleep()
+
+    publisher.publish(cmd_zero)
+    rate.sleep()
+
+    return True

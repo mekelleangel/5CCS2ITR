@@ -1,8 +1,7 @@
 import rospy
 
-from publishers import speech_publisher
-from navigation import rotate, create_move_goal
-from scripts.yolo_server import Yolo
+from src.publishers import speech_publisher
+from src.navigation import rotate, create_move_goal
 
 def process_request_callback(userdata):
     userdata.item = userdata.request.request

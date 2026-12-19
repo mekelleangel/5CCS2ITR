@@ -4,8 +4,7 @@ import threading
 import rospy
 import tf2_ros as tf2
 
-from src import YoloDetector
-from src.navigation import orient
+from src import YoloDetector, navigation
 
 from std_msgs import String
 from sensor_msgs.msg import Image
@@ -23,7 +22,7 @@ from itr_coursework.msg import View, YOLODetection, Observation
 
 
 
-class EyesIdk: #*
+class Observer:
     '''
     Takes in all camera images and looks up the position the robot was in when they saw it
     and publishes 
@@ -32,7 +31,6 @@ class EyesIdk: #*
         self.running = False
         self.detector = YoloDetector()
         self.lock = threading.Lock() #*
-        self.tf_buffer = tf2.Buffer()
         self.tf_listener = tf2.TransformLIstener()
         self.latest_image = None
         self.control_subscriber = rospy.Subscriber(
@@ -43,7 +41,7 @@ class EyesIdk: #*
         self.cam_subscriber = rospy.Subscriber(
             "/camera/image",
             Image,
-            self.orient
+            self.img_callback
         )
         self.publisher = rospy.Publisher(
             "/camera/view",
@@ -58,7 +56,7 @@ class EyesIdk: #*
 
     def img_callback(self, msg):
         if self.running:
-            pose = orient(stamp = msg.header.stamp)
+            pose = navigation.get_pose(stamp = msg.header.stamp)
             if pose is None: 
                 return
             view = View()
@@ -67,7 +65,7 @@ class EyesIdk: #*
             self.publisher.publish(view)
 
 
-class Observer:
+class Obs: #*
     '''
     Takes in all the objects the robot is seeing, filters them for 
     '''
@@ -100,4 +98,28 @@ of detections.
         the room, and the pose
 Takes every published Observation and stores it in an internal database
 
+- Takes in images and runs yolo on them and publishes (ros_img_msg, detections)
+- Takes in every (ros_img_msg, detections) pair.
+    observations, objects_in_view = [], []
+    For detection in detections:
+        if detection.category is a requestable item: 
+            observations.append((detection.category)
+        if detection.confidence >= 70:
+            objects_in_view.append(detection.category)
+    
+    if observations:
+        pose = navigation.get_pose(stamp = ros_img_msg.header.stamp)
+        room = orient(pose)
+
+        for category in observations:
+            observation = Observation()
+            observation.header = ros_img_msg.header
+            observation.category = category
+            observation.objects_in_view = objects_in_view
+            observation.room = room
+            observation.viewpoint = pose
+
+            publisher.publish(observation)
+
+- Takes in every observation and stores it in an internal memory system
 '''

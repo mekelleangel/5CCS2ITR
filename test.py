@@ -1,6 +1,10 @@
 
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
+import math
+import numbers
 
 '''
 /memory/room/A
@@ -102,6 +106,46 @@ class Pose2D:
     y: int = 4
     theta: int = 63
 
+
+
+
+
+def to_number(x):
+    """
+    Return a numeric value (int, float, Decimal, or Fraction),
+    or None if invalid.
+    """
+    if isinstance(x, bool):
+        return None
+
+    if isinstance(x, numbers.Real):
+        return None if math.isnan(x) else x
+
+    if isinstance(x, str):
+        cleaned = x.strip().replace(",", "")
+        if not cleaned:
+            return None
+
+        # Try standard float/int strings first (handles "42", "-2.5", "inf", "-0.0")
+        try:
+            val = float(cleaned)
+            return None if math.isnan(val) else val
+        except ValueError:
+            pass
+
+        # Fall back to fractions like "1/2" or "-3/4"
+        try:
+            return Fraction(cleaned)
+        except (ValueError, ZeroDivisionError):
+            return None
+
+    return None
+
+
+def is_number(x):
+    return to_number(x) is not None
+
+
     
 class AxisRange:
     
@@ -118,12 +162,15 @@ class AxisRange:
 
 
     def __init__(self, lower = None, upper = None):
+        lower = to_number(lower)
+        upper = to_number(upper)
+        
         if lower is None or upper is None:
-            self.lower, self.upper = lower, upper
+            self._lower, self._upper = lower, upper
 
         else:
-            self.lower = min(lower, upper)
-            self.upper = max(lower, upper)
+            self._lower = min(lower, upper)
+            self._upper = max(lower, upper)
         
     def __str__(self):
             return f"{self.lower} and {self.upper}"
@@ -144,6 +191,29 @@ class AxisRange:
             return self.lower + 0.5 * (self.upper - self.lower)
         return None
 
+    @property
+    def lower(self): return self._lower
+
+    @property
+    def upper(self): return self._upper
+
+    @lower.setter
+    def lower(self, value):
+        if value is None or self.upper is None:
+            self._lower = value
+        else:
+            self._lower = min(value, self.upper)
+            self._upper = max(value, self.upper)
+
+    @upper.setter
+    def upper(self, value):
+        if value is None or self.lower is None:
+            self._upper = value
+        else:
+            self._lower = min(value, self.lower)
+            self._upper = max(value, self.lower)
+        
+
 
 
 @dataclass
@@ -156,7 +226,7 @@ class Room:
         return coord.x in self.x.range and coord.y in self.y.range
 
     def __str__(self):
-        return f"Room: {self.name}, x coordinates: {self.x}, y coordinates: {self.y}"
+        return f"Room: {self.name} \nx coordinates: {self.x}, \ny coordinates: {self.y} \ncentre: {self.centre}"
 
     @property
     def centre(self):
@@ -171,7 +241,7 @@ class Room:
     @x.setter
     def x(self, value):
         match value:
-            case (x1, x2) if isinstance(x1, int) and isinstance(x2, int): #other num types
+            case (x1, x2):
                 self._x = AxisRange(x1, x2)
                 
             case x if isinstance(x, AxisRange):
@@ -182,7 +252,7 @@ class Room:
     @y.setter
     def y(self, value):
         match value:
-            case (y1, y2) if isinstance(y1, int) and isinstance(y2, int):
+            case (y1, y2):
                 self._y = AxisRange(y1, y2)
                 
             case y if isinstance(y, AxisRange):
@@ -212,7 +282,7 @@ if pose in room: print("yes")
 else: print("no")
 '''
 
-
+'''
 roomB = Room("B")
 print(roomB, "\n")
 
@@ -225,6 +295,13 @@ print(roomB, "\n")
 roomB.x = AxisRange(20, 35)
 print(roomB, "\n")
 
+roomB.x.lower = 6
+print(roomB, "\n")
+
+roomB.x.upper = 19
+print(roomB, "\n")
+
+
 
 roomB.y = (5, -10)
 print(roomB, "\n")
@@ -234,7 +311,6 @@ roomB.y = (-10, 5)
 print(roomB, "\n")
 print(roomB.y.midpoint, "\n")
 
-
 roomB.y = (-5, 10)
 print(roomB, "\n")
 print(roomB.y.midpoint, "\n")
@@ -242,5 +318,19 @@ print(roomB.y.midpoint, "\n")
 roomB.y = (10, -5)
 print(roomB, "\n")
 print(roomB.y.midpoint, "\n")
+
+print(roomB.x.range)
+print(roomB.y.range)
+print(roomB.x)
+print(roomB.y)
+'''
+
+roomC = Room()
+roomC.name = "C"
+roomC.x = (20, 35)
+roomC.y = (15, 45)
+roomC.y.lower = 55
+
+print(roomC)
 
 # check centres n shit when empty

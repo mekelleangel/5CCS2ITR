@@ -246,10 +246,6 @@ class Room:
         return f"Room: {self.name} \nx coordinates: {self.x}, \ny coordinates: {self.y} \ncentre: {self.centre}"
 
     @property
-    def centre(self):
-        return (self.x.midpoint, self.y.midpoint)
-
-    @property
     def x(self): return self._x
 
     @property
@@ -258,26 +254,24 @@ class Room:
     @x.setter
     def x(self, value):
         match value:
-            case (x1, x2):
-                self._x = AxisRange(x1, x2)
-                
-            case x if isinstance(x, AxisRange):
-                self._x = x
-                
-            case _: raise Exception
+            case x if isinstance(x, AxisRange): self._x = x
+            case (x1, x2): self._x = AxisRange(x1, x2)
+            case [x1, x2]: self._x = AxisRange(x1, x2)
+            case _:
+                raise ValueError(f"Unsupported type for Room attribute x")
 
     @y.setter
     def y(self, value):
         match value:
-            case (y1, y2):
-                self._y = AxisRange(y1, y2)
+            case y if isinstance(y, AxisRange): self._y = y
+            case (y1, y2): self._y = AxisRange(y1, y2)
+            case [y1, y2]: self._y = AxisRange(y1, y2)
+            case _:
+                raise ValueError(f"Unsupported type for Room attribute y")
                 
-            case y if isinstance(y, AxisRange):
-                self._y = y
-                
-            case _: raise Exception
-                
-        
+    @property
+    def centre(self):
+        return (self.x.midpoint, self.y.midpoint)
 
 '''
 room = Room()

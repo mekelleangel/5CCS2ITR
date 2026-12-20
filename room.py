@@ -1,7 +1,6 @@
 
 
-from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from dataclasses import dataclass, field
 from fractions import Fraction
 import math
 import numbers
@@ -50,7 +49,7 @@ class NumTypeMeta(type):
             try:
                 val = float(cleaned)
                 if math.isnan(val):
-                    raise self.NumTypeError(n)
+                    raise NumTypeError(n)
                 return val
             except ValueError:
                 pass
@@ -59,14 +58,14 @@ class NumTypeMeta(type):
             try:
                 return Fraction(cleaned)
             except (ValueError, ZeroDivisionError):
-                raise self.NumTypeError(n)
+                raise NumTypeError(n)
 
-        raise self.NumTypeError(n)
+        raise NumTypeError(n)
 
 
 
 class NumType(metaclass=NumTypeMeta):
-    print("in numtype")
+    pass
     
 
 
@@ -145,8 +144,8 @@ class AxisRange:
 @dataclass
 class Room:
     name: str = ""
-    _x: AxisRange = AxisRange()
-    _y: AxisRange = AxisRange()
+    _x: AxisRange = field(default_factory=AxisRange)
+    _y: AxisRange = field(default_factory=AxisRange)
 
     def __contains__(self, coord):
         match coord:
@@ -156,9 +155,12 @@ class Room:
             case {"X": cx, "Y": cy}: x,y = cx,cy
             case c if "x" in dir(c) and "y" in dir(c): x,y = c.x, c.y
             case c if "X" in dir(c) and "Y" in dir(c): x,y = c.x, c.y
-            
-        return NumType(x) in self.x.range and NumType(y) in self.y.range
-        
+
+        if NumType(x) in self.x.range and NumType(y) in self.y.range:
+            return True
+
+        return False
+
 
     def __str__(self):
         return f"Room: {self.name} \nx coordinates: {self.x}, \ny coordinates: {self.y} \ncentre: {self.centre}"
@@ -202,7 +204,7 @@ class TestRoom(unittest.TestCase):
     def test_centre_property(self):
         self.room.x = (20, 40)
         self.room.y = (60, 80)
-        self.assertequal(self.room.centre, (30,70)
+        self.assertEqual(self.room.centre, (30,70))
 
     def test_contains_override_allows_use_of_in_keyword_method(self):
         """
@@ -212,7 +214,7 @@ class TestRoom(unittest.TestCase):
         """
         self.room.x = (20, 40)
         self.room.y = (60, 80)
-        try: (30,70) in self.room
+        try: True if (30,70) in self.room else False
         except(SyntaxError):
             self.fail("Syntax error raised by 'in' keyword")
 
@@ -220,6 +222,8 @@ class TestRoom(unittest.TestCase):
         """
         Test all the permitted coordinate formats are accepted
         """
+        self.room.x = (20, 40)
+        self.room.y = (60, 80)
         coords = [
             Pose2D(30, 70),
             (30, 70),
@@ -231,81 +235,90 @@ class TestRoom(unittest.TestCase):
         ]
         for coord in coords:
             with self.subTest(case=coord):
-                try: coord in roomD
+                try: 
+                    if coord in self.room: pass
                 except Exception as e:
                     self.fail(f"Exception {e} raised")
 
     def test_contains_method_comparison_boundaries(self):
+        self.room.x = (20, 40)
+        self.room.y = (60, 80)
+
         x_boundaries = [
-            [(10, 70), False]
-            [(19, 70), False]
-            [(20, 70), True]
-            [(21, 70), True]
-            [(30, 70), True]
-            [(39, 70), True]
-            [(40, 70), True]
-            [(41, 70), False]
-            [(100, 70), False]
+            [(10, 70), False],
+            [(19, 70), False],
+            [(20, 70), True],
+            [(21, 70), True],
+            [(30, 70), True],
+            [(39, 70), True],
+            [(40, 70), True],
+            [(41, 70), False],
+            [(100, 70), False],
+        ]
 
         y_boundaries = [
-            [(30, 50), False]
-            [(30, 59), False]
-            [(30, 60), True]
-            [(30, 61), True]
-            [(30, 79), True]
-            [(30, 80), True]
-            [(30, 81), False]
-            [(30, 100), False]
+            [(30, 50), False],
+            [(30, 59), False],
+            [(30, 60), True],
+            [(30, 61), True],
+            [(30, 79), True],
+            [(30, 80), True],
+            [(30, 81), False],
+            [(30, 100), False],
         ]
 
         for (coords, boolean) in x_boundaries + y_boundaries:
             with self.subTest(case = coords):
-                self.assertequal(
-                    coords in self.room, boolean
+                ans = coords in self.room
+                self.assertEqual(
+                   ans, boolean
                 )
 
     def test_propeties_are_none_when_coordinates_are_none(self):
         values = [
-            self.room.x.lower, self.room.x.upper,
-            self.room.y.lower, self.room.y.upper,
-            self.room.centre
+            ("lower x", self.room.x.lower),
+            ("upper x", self.room.x.upper),
+            ("lower y", self.room.y.lower), 
+            ("upper y", self.room.y.upper),
+            ("centre x", self.room.centre[0]), 
+            ("centre y", self.room.centre[1]),
         ]
-        for value in values:
-            self.assertequal(value, None)
+        for case, value in values:
+            with self.subTest(case=case, value=value):
+                self.assertEqual(value, None)
 
-    def test_accepts_string_numerals_as_room_coordinates(self):
+    def test_accepts_string_numerals_as_room_coordinates_and_casts_as_float(self):
         for value in ["10", "20", "30"]:
-            with self.subTest:
-                room.x.lower = value
-                self.assertequal(room.x.lower, value)
+            with self.subTest():
+                self.room.x.lower = value
+                self.assertEqual(self.room.x.lower, float(value))
 
         for value in [("40", "80"), ("40.5", "80.285")]:
-            with self.subTest:
-                room.x.lower = value
-                self.assertequal(room.x.lower, value)
+            with self.subTest():
+                self.room.x = value
+                self.assertEqual(self.room.x.lower, float(value[0]))
+                self.assertEqual(self.room.x.upper, float(value[1]))
 
     def test_rejects_non_numeral_coordinates_as_room_coordinates(self):
-        for value in ["", "bad", True, obj()]:
-            with self.subTest, self.assertRaises(NumTypeError):
-                room.x.lower = value
+        for value in ["", "bad", True]:
+            with self.subTest(), self.assertRaises(NumTypeError):
+                self.room.x.lower = value
 
     def test_lower_bound_is_the_smaller_number_regardless_of_position_in_args(self):
-        room = Room("Test")
-        room.x = (0, 25)
-        self.assertequal(x.lower, 0)
-        self.assertequal(x.upper, 25)
+        self.room.x = (40, 20)
+        self.assertEqual(self.room.x.lower, 20)
+        self.assertEqual(self.room.x.upper, 40)
 
     def test_lower_bound_is_the_smaller_number_even_if_updated_to_larger(self):
-        room = Room("Test")
-        room.x = (0, 25)
-        x.lower = 50
-        self.asertequal(self.lower, 0)
-        self.asertequal(self.upper, 50)
+        self.room.x = (20, 40)
+        self.room.x.lower = 50
+        self.assertEqual(self.room.x.lower, 40)
+        self.assertEqual(self.room.x.upper, 50)
 
     def test_coordinate_ranges(self):
         self.room.x = (70, 90)
-        self.assertequal(self.room.lower, 70)
-        self.assertequal(self.room.upper, 90)
+        self.assertEqual(self.room.x.lower, 70)
+        self.assertEqual(self.room.x.upper, 90)
         
     def test_room_coordinate_assignment_formatting(self):
         """

@@ -5,99 +5,7 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 import math
 import numbers
-
-'''
-/memory/room/A
-/memory/room/B
-...
-/memory/room/F
-'''
-
-"""
-
-class Interval:
-    def __init__(self, lower, upper):
-        self.lower = lower
-        self.upper = upper
-
-    def __contains__(self, value):
-        return self.lower <= value <= self.upper
-
-class Room:
-    def __init__(self, name, x, y):
-        self.name = name
-        self.x = x
-        self.y = y
-
-
-x = Interval(1, 5)
-y = Interval(3, 9)
-
-room = Room(
-    "A",
-    Interval(1, 5),
-    Interval(3, 9)
-)
-
-if x in room.x
-
-Room:
-    name
-    x.1 x.2 x.range
-    y.1 y.2 y.range
-
-
-class CoordRange:
-    self.1 = Int
-    self.2 = Int
-    
-    def __contains__(self, value):
-        return self.1 <= value <= self.2
-
-x_coord_range = CoordRange(2.5, 17.6)
-
-"""
-
-'''
-
-
-
-class AxisRange:
-    @dataclass
-    class Range:
-        bounds: CoordRange
-        
-        def __contains__(self, value):
-            return self.bounds.lower <= value <= self.bounds.upper
-    
-    @property
-    def range(self): return self.Range(self)
-
-@dataclass
-class Room:
-    name: str = ""
-    x: AxisRange = None
-    y: AxisRange = None
-
-x = AxisRange()
-x.lower = 0
-x.upper = 10
-
-y = AxisRange()
-y.lower = 10
-y.upper = 20
-
-room = Room()
-room.name = "A"
-room.x = x
-room.y = y
-
-room.x.lower
-room.x.upper
-room.x.range
-
-if 5 in room.x.range: print("yes")
-'''
+import unittest
 
 
 @dataclass
@@ -118,7 +26,7 @@ class NumTypeError(ValueError):
 class NumTypeMeta(type):
     def __call__(cls, n):
         if n is None: return n
-        return self.numtype(n)
+        return cls.numtype(n)
     
     def numtype(self, n):
         """
@@ -130,13 +38,13 @@ class NumTypeMeta(type):
 
         if isinstance(n, numbers.Real):
             if math.isnan(n):
-                raise self.NumTypeError(n)
+                raise NumTypeError(n)
             return n
 
         if isinstance(n, str):
             cleaned = n.strip().replace(",", "")
             if not cleaned:
-                raise self.NumTypeError(n)
+                raise NumTypeError(n)
 
             # Try standard float/int strings first (handles "42", "-2.5", "inf", "-0.0")
             try:
@@ -158,8 +66,11 @@ class NumTypeMeta(type):
 
 
 class NumType(metaclass=NumTypeMeta):
-    pass
+    print("in numtype")
     
+
+
+
 
     
 class AxisRange:
@@ -179,13 +90,11 @@ class AxisRange:
     def __init__(self, lower = None, upper = None):
         lower = NumType(lower)
         upper = NumType(upper)
-        
         if lower is None or upper is None:
             self._lower, self._upper = lower, upper
-        
-        else:
-            self._lower = min(lower, upper)
-            self._upper = max(lower, upper)
+            return
+        self._lower = min(lower, upper)
+        self._upper = max(lower, upper)
         
     def __str__(self):
             return f"{self.lower} and {self.upper}"
@@ -240,7 +149,16 @@ class Room:
     _y: AxisRange = AxisRange()
 
     def __contains__(self, coord):
-        return coord.x in self.x.range and coord.y in self.y.range
+        match coord:
+            case (cx, cy): x,y = cx,cy
+            case [cx, cy]: x,y = cx,cy
+            case {"x": cx, "y": cy}: x,y = cx,cy
+            case {"X": cx, "Y": cy}: x,y = cx,cy
+            case c if "x" in dir(c) and "y" in dir(c): x,y = c.x, c.y
+            case c if "X" in dir(c) and "Y" in dir(c): x,y = c.x, c.y
+            
+        return NumType(x) in self.x.range and NumType(y) in self.y.range
+        
 
     def __str__(self):
         return f"Room: {self.name} \nx coordinates: {self.x}, \ny coordinates: {self.y} \ncentre: {self.centre}"
@@ -273,75 +191,124 @@ class Room:
     def centre(self):
         return (self.x.midpoint, self.y.midpoint)
 
-'''
-room = Room()
-room.name = "A"
-room.x = AxisRange(20, 35)
-room.y = AxisRange(15, 45)
-
-print(room.x.lower)
-print(room.x.upper)
-print(room.x.range)
-print(room.centre)
+                                         
 
 
-if 3 in room.x.range: print("yes")
-if 4 in room.y.range: print("yes")
+class TestRoom(unittest.TestCase):
 
-pose = Pose2D(3,4)
-if pose in room: print("yes")
-else: print("no")
-'''
+    def setUp(self):
+        self.room = Room("Test")
 
-'''
-roomB = Room("B")
-print(roomB, "\n")
+    def test_centre_property(self):
+        self.room.x = (20, 40)
+        self.room.y = (60, 80)
+        self.assertequal(self.room.centre, (30,70)
 
-roomB.x.lower = 6
-print(roomB, "\n")
+    def test_contains_override_allows_use_of_in_keyword_method(self):
+        """
+        I overrode the __contains__() method in Room so that you
+        can easily check if a coordinate c is in a room using the syntax
+        "if c in room"
+        """
+        self.room.x = (20, 40)
+        self.room.y = (60, 80)
+        try: (30,70) in self.room
+        except(SyntaxError):
+            self.fail("Syntax error raised by 'in' keyword")
 
-roomB.x.upper = 19
-print(roomB, "\n")
+    def test_contains_method_coordinate_formats(self):
+        """
+        Test all the permitted coordinate formats are accepted
+        """
+        coords = [
+            Pose2D(30, 70),
+            (30, 70),
+            [30, 70],
+            {"x": 30, "y": 70},
+            {"X": 30, "Y": 70},
+            ("20", "80"),
+            (30.0, 70.00),
+        ]
+        for coord in coords:
+            with self.subTest(case=coord):
+                try: coord in roomD
+                except Exception as e:
+                    self.fail(f"Exception {e} raised")
 
-roomB.x = AxisRange(20, 35)
-print(roomB, "\n")
+    def test_contains_method_comparison_boundaries(self):
+        x_boundaries = [
+            [(10, 70), False]
+            [(19, 70), False]
+            [(20, 70), True]
+            [(21, 70), True]
+            [(30, 70), True]
+            [(39, 70), True]
+            [(40, 70), True]
+            [(41, 70), False]
+            [(100, 70), False]
 
-roomB.x.lower = 6
-print(roomB, "\n")
+        y_boundaries = [
+            [(30, 50), False]
+            [(30, 59), False]
+            [(30, 60), True]
+            [(30, 61), True]
+            [(30, 79), True]
+            [(30, 80), True]
+            [(30, 81), False]
+            [(30, 100), False]
+        ]
 
-roomB.x.upper = 19
-print(roomB, "\n")
+        for (coords, boolean) in x_boundaries + y_boundaries:
+            with self.subTest(case = coords):
+                self.assertequal(
+                    coords in self.room, boolean
+                )
 
+    def test_propeties_are_none_when_coordinates_are_none(self):
+        values = [
+            self.room.x.lower, self.room.x.upper,
+            self.room.y.lower, self.room.y.upper,
+            self.room.centre
+        ]
+        for value in values:
+            self.assertequal(value, None)
 
+    def test_accepts_string_numerals_as_room_coordinates(self):
+        for value in ["10", "20", "30"]:
+            with self.subTest:
+                room.x.lower = value
+                self.assertequal(room.x.lower, value)
 
-roomB.y = (5, -10)
-print(roomB, "\n")
-print(roomB.y.midpoint, "\n")
+        for value in [("40", "80"), ("40.5", "80.285")]:
+            with self.subTest:
+                room.x.lower = value
+                self.assertequal(room.x.lower, value)
 
-roomB.y = (-10, 5)
-print(roomB, "\n")
-print(roomB.y.midpoint, "\n")
+    def test_rejects_non_numeral_coordinates_as_room_coordinates(self):
+        for value in ["", "bad", True, obj()]:
+            with self.subTest, self.assertRaises(NumTypeError):
+                room.x.lower = value
 
-roomB.y = (-5, 10)
-print(roomB, "\n")
-print(roomB.y.midpoint, "\n")
+    def test_lower_bound_is_the_smaller_number_regardless_of_position_in_args(self):
+        room = Room("Test")
+        room.x = (0, 25)
+        self.assertequal(x.lower, 0)
+        self.assertequal(x.upper, 25)
 
-roomB.y = (10, -5)
-print(roomB, "\n")
-print(roomB.y.midpoint, "\n")
+    def test_lower_bound_is_the_smaller_number_even_if_updated_to_larger(self):
+        room = Room("Test")
+        room.x = (0, 25)
+        x.lower = 50
+        self.asertequal(self.lower, 0)
+        self.asertequal(self.upper, 50)
 
-print(roomB.x.range)
-print(roomB.y.range)
-print(roomB.x)
-print(roomB.y)
-'''
-
-roomC = Room()
-roomC.name = "C"
-roomC.x = (20, 35)
-roomC.y = (15, 45)
-roomC.y.lower = 55
-
-print(roomC)
-
-# check centres n shit when empty
+    def test_coordinate_ranges(self):
+        self.room.x = (70, 90)
+        self.assertequal(self.room.lower, 70)
+        self.assertequal(self.room.upper, 90)
+        
+    def test_room_coordinate_assignment_formatting(self):
+        """
+        There is a lot of flexibility with how you pass in the room
+        coordinates.
+        """

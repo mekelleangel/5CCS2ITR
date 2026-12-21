@@ -18,55 +18,6 @@ CMD_ROTATE.angular.z = 0.5 # turning at 0.5 rad/sec...
 ROTATION_TIME = 2 # ...means will rotate 1 radian (57.30 deg) in 2 secs...
 ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowance
 
-ROOM_COORDS = {
-    "A": {"x": 0-10, "y": 0-5}
-}
-
-@dataclass
-class RoomCoordinates: pass
-
-"""
-Range is a type with a method range that returns all numbers from min to max
-to 1dp
-x = Range(0, 10)
-x = [0.1, 0.2, ..., 9.8, 9.9, 10]
-
-Abstract class ROOM: String name, Range x, Range y, centre
-instantiated by room
-
-for room in rooms:
-    if pose.x in room.x and pose.y in room.y: return A
-
-for room in rooms:
-    if pose.x within room.x.range and pose.y within room.y.range: return A
-
-class Coords:
-    self.min
-    self.max
-    
-    @property
-    def range(self): 
-        
-"""
-class Interval:
-    def __init__(self, lower, upper):
-        self.lower = lower
-        self.upper = upper
-
-    def __contains__(self, value):
-        return self.lower <= value <= self.upper
-
-class Room:
-    def __init__(self, name, x, y):
-        self.name = name
-        self.x = x
-        self.y = y
-
-x = Interval(1, 5)
-y = Interval(3, 9)
-room = Room("A", x, y)
-
-if 4 in room.x: print (4)
 
 # --- CONSTANTS ------------------------------------------------------------------------
 

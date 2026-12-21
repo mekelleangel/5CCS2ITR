@@ -2,16 +2,16 @@ import rospy
 
 from itr_coursework.srv import FindObject, FindObjectResponse
 
-class FindObjectService:
+class FindObjectServer:
 
     def __init__(self):
         self.service = rospy.Service(
             "/find_object",
             FindObject,
-            self.find_object_service
+            self.service
         )
 
-    def find_object_service(self, request):
+    def service(self, request):
         obj = request.object_name
         response = FindObjectResponse()
 

@@ -8,6 +8,10 @@ from itr_coursework.msg import YOLODetection
 
 
 class YoloDetector:
+    """
+    Takes in an image in the ros image message format, runs
+    yolo detection on it, and returns a list of YOLODetections
+    """
     def __init__(self):
         self.bridge = CvBridge()
         self.detector = Detector(
@@ -15,7 +19,7 @@ class YoloDetector:
             config_path = "/opt/darknet/cfg/yolov4.cfg",
             weights_path = "/opt/darknet/yolov4.weights",
             lib_darknet_path = "/opt/darknet/libdarknet.so",
-            meta_path = "/home/k23046260/ros_ws/src/resit_coursework/cfg/coco.data"
+            meta_path = "/home/k23046260/ros_ws/src/itr_coursework/cfg/coco.data"
         )
 
     def detect(self, ros_img_msg):

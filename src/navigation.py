@@ -6,6 +6,7 @@ from geometry_msgs.msg import Twist, Pose2D
 from publishers import velocity_publisher
 
 from dataclasses import dataclass
+from src import Room
 
 # --- CONSTANTS ------------------------------------------------------------------------
 
@@ -18,79 +19,103 @@ CMD_ROTATE.angular.z = 0.5 # turning at 0.5 rad/sec...
 ROTATION_TIME = 2 # ...means will rotate 1 radian (57.30 deg) in 2 secs...
 ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowance
 
+#* set these coords
+ROOMS = [
+    Room("A", [10, 10], [10,10]),
+    Room("B", [10, 10], [10,10]),
+    Room("C", [10, 10], [10,10]),
+    Room("D", [10, 10], [10,10]),
+    Room("E", [10, 10], [10,10]),
+    Room("F", [10, 10], [10,10]),
+]
 
-# --- CONSTANTS ------------------------------------------------------------------------
-
-def orient(pose):
-    '''
-    get a Pose2D type and calculate which room robot is in
-    Pose2D has attributes Pose2D.x Pose2D.y Pose2D.theta
-    '''
-    if pose.x in room.x.range: return ""
-    return ""
-
-
-def get_pose(target_frame="map", source_frame="base_footprint", 
-        stamp=rospy.Time.now(), duration=1):
-    try:
-        transform = tf2.Buffer().lookup_transform(
-            target_frame,
-            source_frame,
-            stamp,
-            rospy.Duration(duration)
-        )
-    except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
-        rospy.logwarn("Could not get pose")
-        return None
-
-    pose = Pose2D()
-    pose.x = transform.transform.translation.x
-    pose.y = transform.transform.translation.y
-
-    rotation = transform.transform.rotation
-    quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
-    roll, pitch, yaw = euler_from_quaternion(quaternion)
-    pose.theta = yaw
-
-    return pose
+# --- FUNCTIONS ------------------------------------------------------------------------
 
 
-def coords(location): #*
-    """go to centre of rooms for yolo"""
-    if location.lower() == "pantry":
-        return [2.0, 8.0, 0.0]
-    if location.lower() == "lobby":
-        return [6.0, 3.3, 0.0]
-    if location.lower() == "front_desk":
-        return [2.0, 3.0, 0.0]
-    if location.lower() == "b":
-        return [6.0, 8.0, 0.0]
-    if location.lower() == "c":
-        return [10.5, 8.0, 0.0]
-    if location.lower() == "f":
-        return [10.4, 2.6, 0.0]
-    return [6.0, 3.3, 0.0] #go back to lobby if all fails
+"""
+#* Coord in room can be True for more than one Room (doorways, open-plan areas). Decide your tie-breaker up front (first match, smallest area, or hysteresis so it doesn't flicker on a boundary).
+#* Make sure (x, y) is in the same coordinate frame as your Room bounds (usually map, not odom—odom drifts).
 
+"""
 
-def create_move_goal(location):
-    x, y, yaw = coords(location)
-    q = quaternion_from_euler(0, 0, yaw)
+class Navigator:
+    def __init__(self):
+        self.map = [
+            Room("A", [10, 10], [10,10]),
+            Room("B", [10, 10], [10,10]),
+            Room("C", [10, 10], [10,10]),
+            Room("D", [10, 10], [10,10]),
+            Room("E", [10, 10], [10,10]),
+            Room("F", [10, 10], [10,10]),
+        ]
 
-    goal = MoveBaseGoal()
+    def get_room(self, name):
+        for room in self.map:
+            if room.name == name:
+                return room
+
     
-    goal.target_pose.header.frame_id = "map"
-    goal.target_pose.header.stamp = rospy.Time.now()
+    def get_pose_at(self, timestamp):
+        try:
+            transform = tf2.Buffer().lookup_transform(
+                "map",
+                "base_footprint",
+                timestamp,
+                rospy.Duration(1)
+            )
+        except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
+            rospy.logwarn("Could not get pose")
+            return None
 
-    goal.target_pose.pose.position.x = x
-    goal.target_pose.pose.position.y = y
+        pose = Pose2D()
+        pose.x = transform.transform.translation.x
+        pose.y = transform.transform.translation.y
 
-    goal.target_pose.pose.orientation.x = q[0]
-    goal.target_pose.pose.orientation.y = q[1]
-    goal.target_pose.pose.orientation.z = q[2]
-    goal.target_pose.pose.orientation.w = q[3]
+        rotation = transform.transform.rotation
+        quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
+        roll, pitch, yaw = euler_from_quaternion(quaternion)
+        pose.theta = yaw
 
-    return goal
+        return pose
 
+    def get_room_at(self, coords):
+        for room in self.map:
+            if coords in room:
+                return room.name
+
+    def orient(self, pose=None):
+        '''
+        get a Pose2D type and calculate which room robot is in
+        Pose2D has attributes Pose2D.x Pose2D.y Pose2D.theta
+        '''
+        if pose is None: 
+            pose = self.get_pose()
+        for room in ROOMS:
+            if pose in room:
+                return room.name
+            
+        return "" #* some kinda error if room can't be found
+
+
+    def create_move_goal(self, room_name):
+        room = self.get_room(room_name)
+        x, y = room.centre
+        q = quaternion_from_euler(0, 0, 90) #* what yaw should it have?
+
+        goal = MoveBaseGoal()
+        
+        goal.target_pose.header.frame_id = "map"
+        goal.target_pose.header.stamp = rospy.Time.now()
+
+        goal.target_pose.pose.position.x = x
+        goal.target_pose.pose.position.y = y
+
+        goal.target_pose.pose.orientation.x = q[0]
+        goal.target_pose.pose.orientation.y = q[1]
+        goal.target_pose.pose.orientation.z = q[2]
+        goal.target_pose.pose.orientation.w = q[3]
+
+        return goal
 
 
 def rotate():

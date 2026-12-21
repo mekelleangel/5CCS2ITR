@@ -1,31 +1,41 @@
 
 from dataclasses import dataclass
-from .numtype import numtype_or_none
+from .numtype import NumTypeError, NumType
 
 class AxisRange:
 
     @dataclass
     class _Range:
-        bounds: AxisRange
+        bounds: "AxisRange"
 
         def __str__(self):
             return f"{self.bounds.lower}...{self.bounds.upper}"
         
-        def __contains__(self, value):
+        def __contains__(self, v):
+            try:
+                value = NumType(v)
+            except NumTypeError:
+                return False
             return self.bounds.lower <= value <= self.bounds.upper
 
 
 
     def __init__(self, lower = None, upper = None):
-        l, u = numtype_or_none(lower), numtype_or_none(upper)
-        if l is None or u is None:
-            self._lower, self._upper = l, u
-            return
-        self._lower, self._upper = min(l, u), max(l, u)
+        self._set_bounds(lower, upper)
+
+    def __repr__(self):
+        return f"AxisRange(lower={self.lower!r}, upper={self.upper!r})"
 
     def __str__(self):
-            return f"{self.lower} and {self.upper}"
-    
+        return f"{self.lower} and {self.upper}"
+
+    def _set_bounds(self, l, u):
+        lower, upper = NumType.or_none(l), NumType.or_none(u)
+        if lower is None or upper is None:
+            self._lower, self._upper = lower, upper
+        else:
+            self._lower, self._upper = min(lower, upper), max(lower, upper)
+        
     @property
     def _guarded(self):
         return self.lower is not None and self.upper is not None
@@ -38,30 +48,20 @@ class AxisRange:
 
     @lower.setter
     def lower(self, n):
-        num = numtype_or_none(n)
-        if num is None or self.upper is None:
-            self._lower = num
-            return
-        self._lower = min(num, self.upper)
-        self._upper = max(num, self.upper)
+        self._set_bounds(n, self._upper)
 
     @upper.setter
     def upper(self, n):
-        num = numtype_or_none(n)
-        if num is None or self.lower is None:
-            self._upper = num
-            return
-        self._lower = min(num, self.lower)
-        self._upper = max(num, self.lower)
+        self._set_bounds(self._lower, n)
         
     @property
     def range(self):
         if self._guarded:
             return self._Range(self)
-        return None
+        return False
         
     @property
     def midpoint(self):
-        if self._guarded:
-            return self.lower + 0.5 * (self.upper - self.lower)
-        return None
+        if not self._guarded:
+            return None
+        return NumType(self.lower + 0.5 * (self.upper - self.lower))

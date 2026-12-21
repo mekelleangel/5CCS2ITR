@@ -6,7 +6,7 @@ import smach
 import smach_ros
 from move_base_msgs.msg import MoveBaseAction
 
-from resit_coursework.srv import YOLOLastFrame
+from itr_coursework.srv import YOLOLastFrame
 
 from src import CallHandler
 from src.navigation import create_move_goal

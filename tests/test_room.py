@@ -29,7 +29,21 @@ class TestRoom(unittest.TestCase):
     def test_centre_property(self):
         self.room.x = (20, 40)
         self.room.y = (60, 80)
-        self.assertEqual(self.room.centre, (30,70))
+        self.assertEqual(self.room.centre.x, 30)
+        self.assertEqual(self.room.centre.y, 70)
+        self.assertEqual(self.room.centre, Room.Coordinate(30, 70))
+
+    def test_centre_property_with_none_values(self):
+        self.assertEqual(self.room.centre.x, None)
+        self.assertEqual(self.room.centre.y, None)
+        self.assertEqual(self.room.centre, Room.Coordinate(None, None))
+
+    def test_centre_property_with_mixed_values(self):
+        self.room.x = (20, 40)
+        self.room.y.lower = 60
+        self.assertEqual(self.room.centre.x, 30)
+        self.assertEqual(self.room.centre.y, None)
+        self.assertEqual(self.room.centre, Room.Coordinate(30, None))
 
     def test_contains_override_allows_use_of_in_keyword_method(self):
         """
@@ -105,8 +119,8 @@ class TestRoom(unittest.TestCase):
             ("upper x", self.room.x.upper),
             ("lower y", self.room.y.lower), 
             ("upper y", self.room.y.upper),
-            ("centre x", self.room.centre[0]), 
-            ("centre y", self.room.centre[1]),
+            ("centre x", self.room.centre.x), 
+            ("centre y", self.room.centre.y),
         ]
         for case, value in values:
             with self.subTest(case=case, value=value):
@@ -144,7 +158,7 @@ class TestRoom(unittest.TestCase):
         self.room.x = (70, 90)
         self.assertEqual(self.room.x.lower, 70)
         self.assertEqual(self.room.x.upper, 90)
-        
+
     def test_room_coordinate_assignment_formatting(self):
         """
         There is a lot of flexibility with how you pass in the room

@@ -2,7 +2,7 @@ import rospy
 import smach
 
 from src.publishers import velocity_publisher
-from src.navigation import rotate, ROTATION_MAX, CMD_ZERO
+from src.navigator import rotate, ROTATION_MAX, CMD_ZERO
 
 
 class AwaitCall(smach.State):

@@ -1,7 +1,7 @@
 import rospy
 
 from src.publishers import speech_publisher
-from src.navigation import rotate, create_move_goal
+from src.navigator import rotate, create_move_goal
 
 def process_request_callback(userdata):
     userdata.item = userdata.request.request

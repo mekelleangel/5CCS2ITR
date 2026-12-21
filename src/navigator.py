@@ -19,15 +19,6 @@ CMD_ROTATE.angular.z = 0.5 # turning at 0.5 rad/sec...
 ROTATION_TIME = 2 # ...means will rotate 1 radian (57.30 deg) in 2 secs...
 ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowance
 
-#* set these coords
-ROOMS = [
-    Room("A", [10, 10], [10,10]),
-    Room("B", [10, 10], [10,10]),
-    Room("C", [10, 10], [10,10]),
-    Room("D", [10, 10], [10,10]),
-    Room("E", [10, 10], [10,10]),
-    Room("F", [10, 10], [10,10]),
-]
 
 # --- FUNCTIONS ------------------------------------------------------------------------
 
@@ -40,14 +31,17 @@ ROOMS = [
 
 class Navigator:
     def __init__(self):
-        self.map = [
-            Room("A", [10, 10], [10,10]),
-            Room("B", [10, 10], [10,10]),
-            Room("C", [10, 10], [10,10]),
-            Room("D", [10, 10], [10,10]),
-            Room("E", [10, 10], [10,10]),
-            Room("F", [10, 10], [10,10]),
-        ]
+        pass
+
+    @property
+    def map(self): return [
+        Room("A", [10, 10], [10,10]),
+        Room("B", [10, 10], [10,10]),
+        Room("C", [10, 10], [10,10]),
+        Room("D", [10, 10], [10,10]),
+        Room("E", [10, 10], [10,10]),
+        Room("F", [10, 10], [10,10]),
+    ]
 
     def get_room(self, name):
         for room in self.map:
@@ -78,22 +72,11 @@ class Navigator:
 
         return pose
 
-    def get_room_at(self, coords):
+    def orient(self, coords):
+        """Figure out where in the map you are using coordinates"""
         for room in self.map:
             if coords in room:
                 return room.name
-
-    def orient(self, pose=None):
-        '''
-        get a Pose2D type and calculate which room robot is in
-        Pose2D has attributes Pose2D.x Pose2D.y Pose2D.theta
-        '''
-        if pose is None: 
-            pose = self.get_pose()
-        for room in ROOMS:
-            if pose in room:
-                return room.name
-            
         return "" #* some kinda error if room can't be found
 
 

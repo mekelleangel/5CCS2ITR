@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # coding=utf-8
 import rospy
-from src import YoloDetector, navigation
+from src import YoloDetector, Navigator
 from std_msgs import String
 from sensor_msgs.msg import Image
 from itr_coursework.msg import ImageDetections, Observation
@@ -62,6 +62,7 @@ class ObserverNode:
     filters for observations, and then publishes them
     """
     def __init__(self):
+        self.navigator = Navigator()
         self.detection_subscriber = rospy.Subscriber(
             "/camera/image/detections",
             ImageDetections,
@@ -83,8 +84,8 @@ class ObserverNode:
         
         if observations:
             header = msg.image.header
-            pose = navigation.get_pose(stamp = header.stamp)
-            room = navigation.orient(pose)
+            pose = self.navigator.get_pose_at(header.stamp)
+            room = self.navigator.orient(pose)
 
             for category in observations:
                 observation = Observation()

@@ -9,7 +9,7 @@ from move_base_msgs.msg import MoveBaseAction
 from itr_coursework.srv import YOLOLastFrame
 
 from src import CallHandler
-from src.navigation import create_move_goal
+from src.navigator import create_move_goal
 
 from src.states import (
     AwaitCall,

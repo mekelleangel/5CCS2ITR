@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from numtype import NumType
+from .numtype import numtype_or_none
 
 class AxisRange:
 
@@ -17,23 +17,14 @@ class AxisRange:
 
 
     def __init__(self, lower = None, upper = None):
-        match (lower, upper):
-            case (None, None): self._lower, self._upper = None, None
-            case (None, a): self._lower, self._upper = None, NumType(a)
-            case (a, None): self._lower, self._upper = NumType(a), None
-            case (a, b): 
-                l, u = NumType(a), NumType(b)
-                self._lower = min(l, u)
-                self._upper = max(l, u)
+        l, u = numtype_or_none(lower), numtype_or_none(upper)
+        if l is None or u is None:
+            self._lower, self._upper = l, u
+            return
+        self._lower, self._upper = min(l, u), max(l, u)
 
-        
     def __str__(self):
             return f"{self.lower} and {self.upper}"
-
-    def _numtype_or_none(self, n):
-        if n is None:
-            return None
-        return NumType(n)
     
     @property
     def _guarded(self):
@@ -47,7 +38,7 @@ class AxisRange:
 
     @lower.setter
     def lower(self, n):
-        num = self._numtype_or_none(n)
+        num = numtype_or_none(n)
         if num is None or self.upper is None:
             self._lower = num
             return
@@ -56,7 +47,7 @@ class AxisRange:
 
     @upper.setter
     def upper(self, n):
-        num = self._numtype_or_none(n)
+        num = numtype_or_none(n)
         if num is None or self.lower is None:
             self._upper = num
             return

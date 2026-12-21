@@ -1,7 +1,24 @@
 
 import unittest
-from geometry_msgs.msg import Pose2D
-from itr_coursework.scripts import Room
+# from geometry_msgs.msg import Pose2D 
+# from src import Room, NumTypeError
+
+
+#* uncomment the imports above and remove everything below up until the line when running in ros
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from room import Room, NumTypeError
+
+from dataclasses import dataclass
+@dataclass
+class Pose2D:
+    x: int
+    y: int
+    theta: int
+
+# -------------------------------------------------------------------------------
 
 
 class TestRoom(unittest.TestCase):
@@ -33,7 +50,7 @@ class TestRoom(unittest.TestCase):
         self.room.x = (20, 40)
         self.room.y = (60, 80)
         coords = [
-            Pose2D(30, 70),
+            Pose2D(30, 70, 60),
             (30, 70),
             [30, 70],
             {"x": 30, "y": 70},

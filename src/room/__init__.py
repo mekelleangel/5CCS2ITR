@@ -1,1 +1,2 @@
-from room import Room
+from .room import Room
+from .numtype import NumTypeError

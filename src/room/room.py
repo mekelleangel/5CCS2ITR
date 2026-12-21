@@ -1,8 +1,6 @@
-
-
 from dataclasses import dataclass, field
-from axis_range import AxisRange
-from numtype import NumType
+from .axis_range import AxisRange
+from .numtype import NumType
 
 """
 System to allow easy setting and checking of room bounds in order 
@@ -49,7 +47,7 @@ class Room:
             case (x1, x2): self._x = AxisRange(x1, x2)
             case [x1, x2]: self._x = AxisRange(x1, x2)
             case _:
-                raise ValueError(f"Unsupported type for Room attribute x")
+                raise ValueError(f"Unsupported format for x range")
 
     @y.setter
     def y(self, value):
@@ -58,7 +56,7 @@ class Room:
             case (y1, y2): self._y = AxisRange(y1, y2)
             case [y1, y2]: self._y = AxisRange(y1, y2)
             case _:
-                raise ValueError(f"Unsupported type for Room attribute y")
+                raise ValueError(f"Unsupported format for y range")
                 
     @property
     def centre(self):

@@ -101,6 +101,8 @@ class Navigator:
         return goal
 
 
+
+
 def rotate():
     """
     rotate bot by 1 radian (57 degrees)

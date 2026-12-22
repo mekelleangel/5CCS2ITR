@@ -24,7 +24,6 @@ class AwaitCall(smach.State):
         return "received"
 
 
-
 class SearchRoom(smach.State):
     def __init__(self):
         smach.State.__init__(

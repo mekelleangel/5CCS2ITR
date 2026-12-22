@@ -6,7 +6,8 @@ import smach
 import smach_ros
 from move_base_msgs.msg import MoveBaseAction
 
-from itr_coursework.srv import YOLOLastFrame
+from itr_coursework.srv import Meet, FindObject
+from itr.coursework.action import ApproachAction, ApproachGoal
 
 from src import CallHandler
 from src.navigator import create_move_goal
@@ -18,7 +19,8 @@ from src.states import (
 )
 
 from src.callbacks import (
-    process_call_callback,
+    activation_callback,
+    meet_request_callback,
     speaker_callback,
     rotate_callback,
     detect_item_callback,
@@ -29,18 +31,7 @@ from src.callbacks import (
 
 
 '''
-STATES
-
-AWAITING_REQUEST = no request been made yet
-GO_TO_OWNERS_ROOM
-DETECT_OWNDER / INSPECT_ROOM_FOR_OWNER
-GO_TO_OWNER (must use /approach_person action server)
-PROCESS_CALL (aka learn what the owner is looking for)
-SEARCH_MEMORY (must call /find_object)
-SPEAK
-BEGIN_SEARCH
-...
-TAKE_TO_OWNER
+CANT MAKE OWN TOPICS!!!! #*
 
 '''
 
@@ -75,6 +66,20 @@ def main():
             "AWAIT_CALL",
             AwaitCall(call_handler),
             transitions = {
+                "received": "ACTIVATE"
+            },
+            remapping = {
+                "owner_room": "owner_room"
+            }
+        )
+
+        smach.StateMachine.add(
+            "ACTIVATE",
+            smach.CBState(
+                activation_callback,
+                outcomes = ["succeeded"],
+            ),
+            transitions = {
                 "received": "GO_TO_OWNER_ROOM"
             },
             remapping = {
@@ -91,59 +96,174 @@ def main():
                 # goal = navigator.create_move_goal("owner_room")
             ),
             transitions = {
-                "succeeded": "SEARCH_ROOM",
+                "succeeded": "APPROACH_PERSON",
                 "aborted": "AWAIT_CALL", #* what should it actually do?
                 "preempted": "AWAIT_CALL" #* what should it actually do?
             }
         )
 
+
+    # ----------------------------------------------------------------------------
+        # gonna figure out Approach.action server shit later icl
         smach.StateMachine.add(
-            "SEARCH_ROOM",
-            SearchRoom(),
+            "APPROACH_PERSON",
+            smach_ros.ServiceState(
+                "/approach_person",
+                ApproachAction,
+                goal = ApproachGoal(),
+                result_slots = ["distance", "last_seen"],
+            ),
             transitions={
-                "inspecting": "DETECT_PERSON",
-                "cleared": "" #* means noone was found, so then what?
-            },
-            remapping={
-                "rotation_count": "rotation_count" #* cleanup 'rotation to search' system
+                "succeeded": "MEET",
+                "aborted": "", #*
+                "preempted": "" #*
+            }
+        )
+
+
+        smach.StateMachine.add(
+            "MEET",
+            smach_ros.ServiceState(
+                "/packing/meet",
+                Meet,
+                request_cb = meet_request_callback,
+                response_cb = meet_response_callback,
+                input_keys = ["stamp"]
+            ),
+            transitions={
+                "succeeded": "AWAIT_REQUEST",
             }
         )
 
         smach.StateMachine.add(
-            "DETECT_PERSON",
+            "AWAIT_REQUEST",
+            AwaitRequest(),
+            transitions={
+                "seen": "GO_TO_POSE",
+                "not_seen": "GO_TO_ROOM_E",
+            }
+        )
+
+
+        smach.StateMachine.add(
+            "GO_TO_POSE",
+            smach_ros.SimpleActionState(
+                "move_base",
+                MoveBaseAction,
+                goal = create_move_goal("")
+            ),
+            transitions = {
+                "succeeded": "DETECT_OBJECT",
+                "aborted": "", #*
+                "preempted": "" #*
+            }
+        )
+
+
+        smach.StateMachine.add(
+            "DETECT_OBJECT",
             smach_ros.ServiceState(
                 "/detect_frame",
                 YOLOLastFrame,
-                response_cb=detect_person_callback,
-                outcomes = ["failed", "succeeded", "aborted", "preempted"],
-                output_keys = ["rotation_count"],
+                response_cb = detect_item_callback,
+                outcomes = ["found", "not_found", "succeeded", "aborted", "preempted"],
+                input_keys = ["object"]
             ),
             transitions={
-                "failed": "SEARCH_ROOM",
-                "succeeded": "APPROACH_PERSON",
+                "found": "APPROACH_OBJECT",
+                "not_found": "", #*
+                "succeeded": "", #*
                 "aborted": "", #*
                 "preempted": "" #*
             },
-            remapping={
-                "rotation_count": "rotation_count"
+        )
+
+
+        smach.StateMachine.add(
+            "GO_TO_ROOM_E",
+            smach_ros.SimpleActionState(
+                "move_base",
+                MoveBaseAction,
+                goal = create_move_goal("")
+            ),
+            transitions = {
+                "succeeded": "SEARCH_ROOM",
+                "aborted": "", #*
+                "preempted": "" #*
             }
         )
 
-        # below not done yet. above done up to "Find the person" in Robot Behaviour section!
+
         smach.StateMachine.add(
-            "APPROACH_PERSON",
-            smach_ros.SimpleActionState(
-                "/approach_person",
-                ApproachAction,
-                goal_callbaack = lambda userdata, goal: create_move_goal(userdata.owner_room)
-            ),
-            transitions = {
-                "succeeded": "MEET_OWNER",
-                "aborted": "", #* ?
-                "preempted": "" #* ?
+            "SEARCH_ROOM",
+            search_cc, # move around the room while using YOLO
+            transitions={
+                "found": "MOVE_TO_COLLECTION_POSITION",
+                "not_found": "", #*
             }
         )
+
+        smach.StateMachine.add(
+            "MOVE_TO_COLLECTION_POSITION",
+            smach_ros.SimpleActionState(
+                "move_base",
+                MoveBaseAction,
+                goal = create_move_goal("")
+            ),
+            transitions = {
+                "succeeded": "COLLECT_OBJECT",
+                "aborted": "", #*
+                "preempted": "" #*
+            }
+        )
+
+        smach.StateMachine.add(
+            "COLLECT_OBJECT",
+            smach_ros.ServiceState(
+                "packing/collect",
+                Collect,
+                request_cb = make_collect_request,
+                response_cb = make_collect_response,
+            ),
+            transitions={
+                "succeeded": "DELIVER_OBJECT",
+                "aborted": "", #*
+                "preempted": "" #*
+            }
+        )
+
+
+        smach.StateMachine.add(
+            "GO_TO_DELIVERY_ROOM",
+            smach_ros.SimpleActionState(
+                "move_base",
+                MoveBaseAction,
+                goal = create_move_goal("")
+            ),
+            transitions = {
+                "succeeded": "DELIVER_OBJECT",
+                "aborted": "", #*
+                "preempted": "" #*
+            }
+        )
+
+        # Uses approach person again, set goal as the stored location of the person
+
+        smach.StateMachine.add(
+            "DELIVER_OBJECT",
+            smach.CBState(
+                speaker_callback,
+                outcomes = ["succeeded"],
+                input_keys = ["message"]
+            ),
+            transitions = {
+                "succeeded": "finished"
+            }
+        )
+
+
     # ----------------------------------------------------------------------------
+    
 
         smach.StateMachine.add(
             "PROCESS_REQUEST",

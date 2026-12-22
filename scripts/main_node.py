@@ -23,10 +23,8 @@ from src.callbacks import (
     activation_callback,
     meet_request_callback,
     speaker_callback,
-    rotate_callback,
+    collect_request_callback,
     detect_item_callback,
-    detect_person_callback,
-    goal_callback
 )
 
 
@@ -207,8 +205,7 @@ def main():
             smach_ros.ServiceState(
                 "packing/collect",
                 Collect,
-                request_cb = make_collect_request_callback,
-                response_cb = make_collect_response_callback,
+                request_cb = collect_request_callback,
             ),
             transitions={
                 "succeeded": "DELIVER_OBJECT",

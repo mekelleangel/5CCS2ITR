@@ -22,20 +22,11 @@ def meet_request_callback(userdata):
     request.stamp = userdata.last_seen
     return request
 
-def meet_response_callback(userdata):
-    pass
-
-def find_object_request_callback(userdata):
-    pass
-
-def make_collect_request_callback(userdata):
+def collect_request_callback(userdata):
     request = CollectRequest()
     request.object_name = userdata.object_name
     request.stamp = userdata.stamp
     return request
-
-def make_collect_response_callback(userdata):
-    pass
 
 def detect_item_callback(userdata, response):
     for detection in response.detections:

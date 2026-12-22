@@ -103,6 +103,7 @@ class ApproachPersonServer:
 
                 rate.sleep()
         finally:
+            # publish location of person so MemoryNode can store it
             self.velocity_publisher.publish(CMD_ZERO)
 
 if __name__ == "__main__":

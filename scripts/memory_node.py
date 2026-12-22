@@ -15,6 +15,7 @@ class MemoryNode:
     def __init__(self):
         rospy.init_node("memory_node")
         self.observations = []
+        self.useful_observation = None
         self.observation_subscriber = rospy.Subscriber(
             "/packing/observations",
             Observation,
@@ -34,6 +35,7 @@ class MemoryNode:
         response.seen = False
         for observation in self.observations:
             if observation.category == request.object_name:
+                self.useful_observation = observation
                 response.seen = True
                 break
 

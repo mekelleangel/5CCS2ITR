@@ -6,11 +6,12 @@ import smach
 import smach_ros
 from move_base_msgs.msg import MoveBaseAction
 
-from itr_coursework.srv import Meet, FindObject
+from itr_coursework.srv import Meet, Collect, FindObject
+from itr_coursework.msg import YOLODetection
 from itr.coursework.action import ApproachAction, ApproachGoal
 
 from src import CallHandler
-from src.navigator import create_move_goal
+from src.navigator import Navigator
 
 from src.states import (
     AwaitCall,
@@ -47,6 +48,7 @@ well, anything 'request' becomes 'call'
 def main():
 
     call_handler = CallHandler()
+    navigator = Navigator()
 
     sm = smach.StateMachine(
         outcomes = ["finished"]
@@ -92,7 +94,7 @@ def main():
             smach_ros.SimpleActionState(
                 "move_base",
                 MoveBaseAction,
-                goal_callbaack = lambda userdata, goal: create_move_goal(userdata.owner_room)
+                goal_callbaack = lambda userdata, goal: navigator.create_move_goal(userdata.owner_room)
                 # goal = navigator.create_move_goal("owner_room")
             ),
             transitions = {
@@ -103,7 +105,6 @@ def main():
         )
 
 
-    # ----------------------------------------------------------------------------
         # gonna figure out Approach.action server shit later icl
         smach.StateMachine.add(
             "APPROACH_PERSON",
@@ -127,7 +128,6 @@ def main():
                 "/packing/meet",
                 Meet,
                 request_cb = meet_request_callback,
-                response_cb = meet_response_callback,
                 input_keys = ["stamp"]
             ),
             transitions={
@@ -136,21 +136,20 @@ def main():
         )
 
         smach.StateMachine.add(
-            "AWAIT_REQUEST",
-            AwaitRequest(),
+            "AWAIT_OBJECT_REQUEST",
+            AwaitObjectRequest(),
             transitions={
                 "seen": "GO_TO_POSE",
                 "not_seen": "GO_TO_ROOM_E",
             }
         )
 
-
         smach.StateMachine.add(
             "GO_TO_POSE",
             smach_ros.SimpleActionState(
                 "move_base",
                 MoveBaseAction,
-                goal = create_move_goal("")
+                goal = MemoryNode.useful_observation #*
             ),
             transitions = {
                 "succeeded": "DETECT_OBJECT",
@@ -163,14 +162,14 @@ def main():
         smach.StateMachine.add(
             "DETECT_OBJECT",
             smach_ros.ServiceState(
-                "/detect_frame",
-                YOLOLastFrame,
+                "/camera/image/detections/last",
+                YOLODetection,
                 response_cb = detect_item_callback,
                 outcomes = ["found", "not_found", "succeeded", "aborted", "preempted"],
                 input_keys = ["object"]
             ),
             transitions={
-                "found": "APPROACH_OBJECT",
+                "found": "COLLECT_OBJECT",
                 "not_found": "", #*
                 "succeeded": "", #*
                 "aborted": "", #*
@@ -184,7 +183,7 @@ def main():
             smach_ros.SimpleActionState(
                 "move_base",
                 MoveBaseAction,
-                goal = create_move_goal("")
+                goal = navigator.create_move_goal("E")
             ),
             transitions = {
                 "succeeded": "SEARCH_ROOM",
@@ -198,22 +197,8 @@ def main():
             "SEARCH_ROOM",
             search_cc, # move around the room while using YOLO
             transitions={
-                "found": "MOVE_TO_COLLECTION_POSITION",
+                "found": "COLLECT_OBJECT",
                 "not_found": "", #*
-            }
-        )
-
-        smach.StateMachine.add(
-            "MOVE_TO_COLLECTION_POSITION",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal = create_move_goal("")
-            ),
-            transitions = {
-                "succeeded": "COLLECT_OBJECT",
-                "aborted": "", #*
-                "preempted": "" #*
             }
         )
 
@@ -222,8 +207,8 @@ def main():
             smach_ros.ServiceState(
                 "packing/collect",
                 Collect,
-                request_cb = make_collect_request,
-                response_cb = make_collect_response,
+                request_cb = make_collect_request_callback,
+                response_cb = make_collect_response_callback,
             ),
             transitions={
                 "succeeded": "DELIVER_OBJECT",
@@ -238,7 +223,7 @@ def main():
             smach_ros.SimpleActionState(
                 "move_base",
                 MoveBaseAction,
-                goal = create_move_goal("")
+                goal_callbaack = lambda userdata, goal: navigator.create_move_goal(userdata.owner_room)
             ),
             transitions = {
                 "succeeded": "DELIVER_OBJECT",
@@ -261,229 +246,6 @@ def main():
             }
         )
 
-
-    # ----------------------------------------------------------------------------
-    
-
-        smach.StateMachine.add(
-            "PROCESS_REQUEST",
-            smach.CBState(
-                process_call_callback,
-                outcomes=["done"],
-                input_keys = ["..."],
-                output_keys = ["...", "rotation_count"]
-            ),
-            transitions={
-                "done": "GO_TO_PANTRY"
-            },
-            remapping = {
-                "call": "call",
-                "item": "item",
-                "delivery_room": "delivery_room",
-                "rotation_count": "rotation_count"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "GO_TO_PANTRY",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal = create_move_goal("pantry")
-            ),
-            transitions = {
-                "succeeded": "ROTATE_PANTRY",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "ROTATE_PANTRY",
-            smach.CBState(
-                pantry_rotate_callback,
-                outcomes=["rotated", "failed"]
-            ),
-            transitions = {
-                "rotated": "DETECT_ITEM",
-                "failed": "ROTATE_PANTRY"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "DETECT_ITEM",
-            smach_ros.ServiceState(
-                "/detect_frame",
-                YOLOLastFrame,
-                response_cb = detect_item_callback,
-                outcomes = ["found", "not_found", "succeeded", "aborted", "preempted"],
-                input_keys = ["item"],
-                output_keys = ["message"]
-            ),
-            transitions={
-                "found": "SAY_FOUND",
-                "not_found": "ROTATE_PANTRY",
-                "succeeded": "SAY_FOUND",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            },
-            remapping={
-                "item": "item",
-                "message": "message"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "SAY_FOUND",
-            smach.CBState(
-                speaker_callback,
-                outcomes = ["succeeded"],
-                input_keys = ["message"]
-            ),
-            transitions = {
-                "succeeded": "GO_TO_ROOM"
-            },
-            remapping = {
-                "message": "message"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "GO_TO_ROOM",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal_cb = goal_callback,
-                input_keys = ["delivery_room"]
-            ),
-            transitions = {
-                "succeeded": "INSPECT_ROOM",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            },
-            remapping = {
-                "delivery_room": "delivery_room"
-            }
-        )
-
-        smach.StateMachine.add(
-            "INSPECT_ROOM",
-            InspectRoom(),
-            transitions={
-                "inspecting": "DETECT_PERSON",
-                "cleared": "GO_TO_FRONT_DESK"
-            },
-            remapping={
-                "item": "item",
-                "delivery_room": "delivery_room",
-                "message": "message",
-                "rotation_count": "rotation_count"
-            }
-        )
-
-        smach.StateMachine.add(
-            "DETECT_PERSON",
-            smach_ros.ServiceState(
-                "/detect_frame",
-                YOLOLastFrame,
-                response_cb=detect_person_callback,
-                outcomes = ["found", "not_found", "succeeded", "aborted", "preempted"],
-                input_keys = ["item"],
-                output_keys = ["message", "rotation_count"],
-            ),
-            transitions={
-                "found": "SAY_DELIVERING",
-                "not_found": "INSPECT_ROOM",
-                "succeeded": "SAY_FOUND",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            },
-            remapping={
-                "item": "item",
-                "message": "message",
-                "rotation_count": "rotation_count"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "SAY_DELIVERING",
-            smach.CBState(
-                speaker_callback,
-                outcomes = ["succeeded"],
-                input_keys = ["message"]
-            ),
-            transitions = {
-                "succeeded": "CHECK_REQUESTS"
-            },
-            remapping = {
-                "message": "message"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "GO_TO_FRONT_DESK",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal = create_move_goal("front_desk")
-            ),
-            transitions = {
-                "succeeded": "SAY_FAILED",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "SAY_FAILED",
-            smach.CBState(
-                speaker_callback,
-                outcomes = ["succeeded"],
-                input_keys = ["message"]
-            ),
-            transitions = {
-                "succeeded": "CHECK_REQUESTS"
-            },
-            remapping = {
-                "message": "message"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "CHECK_REQUESTS",
-            CheckRequests(request_handler),
-            transitions = {
-                "has_request": "PROCESS_CALL",
-                "no_request": "GO_TO_LOBBY"
-            },
-            remapping = {
-                "request": "request"
-            }
-        )
-
-
-        smach.StateMachine.add(
-            "GO_TO_LOBBY",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal = create_move_goal("lobby")
-            ),
-            transitions = {
-                "succeeded": "AWAIT_CALL",
-                "aborted": "GO_TO_LOBBY",
-                "preempted": "GO_TO_LOBBY"
-            }
-        )
 
     sm.execute()
 

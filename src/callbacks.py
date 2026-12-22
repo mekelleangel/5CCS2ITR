@@ -1,7 +1,7 @@
 import rospy
 from std_msgs import String
 
-from itr_coursework.srv import MeetRequest
+from itr_coursework.srv import MeetRequest, CollectRequest
 from src.publishers import speech_publisher
 from src.navigator import rotate, Navigator
 
@@ -23,10 +23,26 @@ def meet_request_callback(userdata):
     return request
 
 def meet_response_callback(userdata):
-    usedata.object
+    pass
 
 def find_object_request_callback(userdata):
     pass
+
+def make_collect_request_callback(userdata):
+    request = CollectRequest()
+    request.object_name = userdata.object_name
+    request.stamp = userdata.stamp
+    return request
+
+def make_collect_response_callback(userdata):
+    pass
+
+def detect_item_callback(userdata, response):
+    for detection in response.detections:
+        if detection.class_name == userdata.object_name:
+            userdata.message = f"Delivering {userdata.object_name}"
+            return "found"
+    return "not_found"
 
 def speaker_callback(userdata):
     publisher = speech_publisher()
@@ -49,12 +65,7 @@ def process_request_callback(userdata):
     return "done"
 
 ### service state callbacks ###
-def detect_item_callback(userdata, response):
-    for detection in response.detections:
-        if detection.class_name == userdata.item:
-            userdata.message = f"{userdata.item} found in pantry"
-            return "found"
-    return "not_found"
+
 
 def detect_person_callback(userdata, response):
     for detection in response.detections:

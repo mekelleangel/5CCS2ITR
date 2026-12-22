@@ -47,7 +47,6 @@ class Navigator:
         for room in self.map:
             if room.name == name:
                 return room
-
     
     def get_pose_at(self, timestamp):
         try:

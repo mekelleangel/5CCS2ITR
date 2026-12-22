@@ -75,7 +75,7 @@ def main():
             "AWAIT_CALL",
             AwaitCall(call_handler),
             transitions = {
-                "received": "PROCESS_CALL"
+                "received": "GO_TO_OWNER_ROOM"
             },
             remapping = {
                 "owner_room": "owner_room"
@@ -88,6 +88,7 @@ def main():
                 "move_base",
                 MoveBaseAction,
                 goal_callbaack = lambda userdata, goal: create_move_goal(userdata.owner_room)
+                # goal = navigator.create_move_goal("owner_room")
             ),
             transitions = {
                 "succeeded": "SEARCH_ROOM",
@@ -104,7 +105,7 @@ def main():
                 "cleared": "" #* means noone was found, so then what?
             },
             remapping={
-                "rotation_count": "rotation_count"
+                "rotation_count": "rotation_count" #* cleanup 'rotation to search' system
             }
         )
 
@@ -367,7 +368,7 @@ def main():
     sm.execute()
 
 if __name__ == "__main__":
-    rospy.init_node("hotel_bot")
+    rospy.init_node("main_node")
     global yolo_node
     yolo_node = Yolo()
     rospy.wait_for_service("/detect_frame")

@@ -16,6 +16,7 @@ from itr_coursework.msg import (
 
 class ApproachPersonServer:
     def __init__(self):
+        rospy.init_node("approach_person_node")
         self.server = actionlib.SimpleActionServer(
             '/approach_person',
             ApproachAction,

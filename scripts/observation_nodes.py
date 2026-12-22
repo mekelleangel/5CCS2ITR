@@ -17,11 +17,11 @@ from itr_coursework.msg import ImageDetections, Observation
 
 class YoloDetectorNode:
     '''
-    Started by launch file, 'activated' by the state machine
     When activated, it takes in all camera images, runs yolo on them, and 
     publishes the image alongside the detections
     '''
     def __init__(self):
+        rospy.init_node("yolo_detector_node")
         self.activated = False
         self.detector = YoloDetector()
         self.control_subscriber = rospy.Subscriber(
@@ -62,6 +62,7 @@ class ObserverNode:
     filters for observations, and then publishes them
     """
     def __init__(self):
+        rospy.init_node("observer_node")
         self.navigator = Navigator()
         self.detection_subscriber = rospy.Subscriber(
             "/camera/image/detections",

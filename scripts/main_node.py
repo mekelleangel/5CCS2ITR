@@ -13,11 +13,7 @@ from itr.coursework.action import ApproachAction, ApproachGoal
 from src import CallHandler
 from src.navigator import Navigator
 
-from src.states import (
-    AwaitCall,
-    SearchRoom,
-    CheckRequests,
-)
+from src.states import AwaitCall
 
 from src.callbacks import (
     activation_callback,
@@ -32,13 +28,9 @@ from src.callbacks import (
 '''
 CANT MAKE OWN TOPICS!!!! #*
 
-'''
-
-'''
 RENAMING
-
-request_handler -> call_handler
-well, anything 'request' becomes 'call'
+    request_handler -> call_handler
+    well, anything 'request' becomes 'call'
 '''
 
 
@@ -139,7 +131,8 @@ def main():
             transitions={
                 "seen": "GO_TO_POSE",
                 "not_seen": "GO_TO_ROOM_E",
-            }
+            },
+            output_keys = ["object_name"]
         )
 
         smach.StateMachine.add(
@@ -155,7 +148,6 @@ def main():
                 "preempted": "" #*
             }
         )
-
 
         smach.StateMachine.add(
             "DETECT_OBJECT",
@@ -213,7 +205,6 @@ def main():
                 "preempted": "" #*
             }
         )
-
 
         smach.StateMachine.add(
             "GO_TO_DELIVERY_ROOM",

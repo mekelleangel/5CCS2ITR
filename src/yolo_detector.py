@@ -22,11 +22,6 @@ class YoloDetector:
             meta_path = "/home/k23046260/ros_ws/src/itr_coursework/cfg/coco.data"
         )
 
-    def detect(self, ros_img_msg):
-        img_arr = self._format_image(ros_img_msg)
-        detections = self._make_detections(img_arr)
-        return detections
-
     def _format_image(self, ros_img_msg):
         cv_image = self.bridge.imgmsg_to_cv2(
             ros_img_msg, 
@@ -58,3 +53,16 @@ class YoloDetector:
         return detections
 
 
+    def detect(self, ros_img_msg):
+        img_arr = self._format_image(ros_img_msg)
+        detections = self._make_detections(img_arr)
+        return detections
+
+    def detect_object(self, object, ros_img_msg):
+        for detection in self.detect(ros_img_msg):
+            if detection.class_name.lower() == object:
+                return detection
+            return False
+
+    def detect_person(self, ros_img_msg):
+        return self.detect_object("person", ros_img_msg)

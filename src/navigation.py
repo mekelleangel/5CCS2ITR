@@ -11,6 +11,7 @@ from src import Room
 # --- CONSTANTS ------------------------------------------------------------------------
 
 CMD_ZERO = Twist() # 0 velocity command
+CMD_STOP = Twist() #* remove one
 
 CMD_ROTATE = Twist()
 CMD_ROTATE.linear.x = 0.0

@@ -13,7 +13,6 @@ class YoloDetectorNode:
     publishes the image alongside the detections
     '''
     def __init__(self):
-        rospy.init_node("yolo_detector_node")
         self.activated = False
         self.detector = YoloDetector()
         self.control_subscriber = rospy.Subscriber(
@@ -48,3 +47,8 @@ class YoloDetectorNode:
                 ids.image = msg
                 ids.detections = detections
                 self.publisher.publish(ids)
+
+if __name__ == "__main__":
+    rospy.init_node("memory_node")
+    yolo_detector = YoloDetectorNode()
+    rospy.spin()

@@ -35,7 +35,7 @@ class Navigator:
 
     @property
     def map(self): return [
-        Room("A", [10, 10], [10,10]),
+        Room("A", [10, 10], [10,10]), #* add coordinates
         Room("B", [10, 10], [10,10]),
         Room("C", [10, 10], [10,10]),
         Room("D", [10, 10], [10,10]),
@@ -47,6 +47,7 @@ class Navigator:
         for room in self.map:
             if room.name == name:
                 return room
+        return "" #* some kinda error if room can't be found
     
     def get_pose_at(self, timestamp):
         try:

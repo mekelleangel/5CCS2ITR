@@ -5,7 +5,7 @@ from src.publishers import velocity_publisher
 from src.navigator import rotate, ROTATION_MAX, CMD_ZERO
 
 
-class AwaitCall(smach.State):
+class AwaitCallState(smach.State):
     def __init__(self, call_handler):
         smach.State.__init__(
             self,
@@ -16,12 +16,42 @@ class AwaitCall(smach.State):
         self.publisher = velocity_publisher()
 
     def execute(self, userdata):
-        while not self.handler.has_call and not rospy.is_shutdown():
-            self.publisher.publish(CMD_ZERO)
-            rospy.sleep(0.1)
+        while not rospy.is_shutdown():
+            if self.preempt_requested(): 
+                self.service_preempt()
+                return "preempted"
 
-        userdata.owner_room = self.handler.owner_room
-        return "received"
+            self.publisher.publish(CMD_ZERO)
+            if self.handler.received_call.wait(timeout=0.1):
+                userdata.owner_room = self.handler.owner_room
+                return "received"
+            
+        return "preempted"
+
+
+class AwaitRequestState(smach.State):
+    def __init__(self, request_handler):
+        smach.State.__init__(
+            self,
+            outcomes = ["received"],
+            output_keys = ["target_object", "target_viewpoint"]
+        )
+        self.handler = request_handler
+
+    def execute(self, userdata):
+        while not rospy.is_shutdown():
+            if self.preempt_requested(): 
+                self.service_preempt()
+                return "preempted"
+
+            self.handler.received_request.wait()
+            userdata.target_object = self.handler.target_object
+            userdata.target_viewpoint = self.handler.target_viewpoint
+            return "received"
+            
+        return "preempted"
+
+    
 
 
 class SearchRoom(smach.State):

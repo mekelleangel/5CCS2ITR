@@ -45,3 +45,9 @@ class ObserverNode:
                 observation.viewpoint = pose
 
                 self.publisher.publish(observation)
+
+
+if __name__ == "__main__":
+    rospy.init_node("observer_node")
+    observer = ObserverNode()
+    rospy.spin()

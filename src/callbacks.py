@@ -6,7 +6,6 @@ from src.publishers import speech_publisher
 from src.navigator import rotate, Navigator
 
 
-
 def activation_callback(userdata):
     publisher = rospy.Publisher(
         "/camera/control",

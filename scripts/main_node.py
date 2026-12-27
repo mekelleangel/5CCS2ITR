@@ -10,10 +10,10 @@ from itr_coursework.srv import Meet, Collect, FindObject
 from itr_coursework.msg import YOLODetection
 from itr.coursework.action import ApproachAction, ApproachGoal
 
-from src import CallHandler
+from src import CallHandler, RequestHandler
 from src.navigator import Navigator
 
-from src.states import AwaitCall
+from src.states import AwaitCallState, AwaitRequestState
 
 from src.callbacks import (
     activation_callback,
@@ -26,7 +26,7 @@ from src.callbacks import (
 
 
 '''
-CANT MAKE OWN TOPICS!!!! #*
+CANT MAKE OWN TOPICS? #*
 
 RENAMING
     request_handler -> call_handler
@@ -37,7 +37,6 @@ RENAMING
 
 def main():
 
-    call_handler = CallHandler()
     navigator = Navigator()
 
     sm = smach.StateMachine(
@@ -56,7 +55,7 @@ def main():
 
         smach.StateMachine.add(
             "AWAIT_CALL",
-            AwaitCall(call_handler),
+            AwaitCallState(CallHandler()),
             transitions = {
                 "received": "ACTIVATE"
             },
@@ -72,10 +71,7 @@ def main():
                 outcomes = ["succeeded"],
             ),
             transitions = {
-                "received": "GO_TO_OWNER_ROOM"
-            },
-            remapping = {
-                "owner_room": "owner_room"
+                "succeeded": "GO_TO_OWNER_ROOM"
             }
         )
 
@@ -111,7 +107,6 @@ def main():
             }
         )
 
-
         smach.StateMachine.add(
             "MEET",
             smach_ros.ServiceState(
@@ -126,13 +121,12 @@ def main():
         )
 
         smach.StateMachine.add(
-            "AWAIT_OBJECT_REQUEST",
-            AwaitObjectRequest(),
+            "AWAIT_REQUEST",
+            AwaitRequestState(RequestHandler()),
             transitions={
-                "seen": "GO_TO_POSE",
-                "not_seen": "GO_TO_ROOM_E",
+                "received": "GO_TO_POSE",
             },
-            output_keys = ["object_name"]
+            output_keys = ["target_object", "target_viewpoint"]
         )
 
         smach.StateMachine.add(
@@ -144,8 +138,8 @@ def main():
             ),
             transitions = {
                 "succeeded": "DETECT_OBJECT",
-                "aborted": "", #*
-                "preempted": "" #*
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL" #*
             }
         )
 
@@ -195,7 +189,7 @@ def main():
         smach.StateMachine.add(
             "COLLECT_OBJECT",
             smach_ros.ServiceState(
-                "packing/collect",
+                "/packing/collect",
                 Collect,
                 request_cb = collect_request_callback,
             ),
@@ -239,7 +233,4 @@ def main():
 
 if __name__ == "__main__":
     rospy.init_node("main_node")
-    global yolo_node
-    yolo_node = Yolo()
-    rospy.wait_for_service("/detect_frame")
     main()

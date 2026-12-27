@@ -1,20 +1,18 @@
 import rospy
-from queue import Queue
+import threading
 
 from itr_coursework.msg import PackingCall
 
 class CallHandler:
     def __init__(self):
         self.owner_room = None
+        self.received_call = threading.Event()
         rospy.Subscriber(
             "/packing/call",
             PackingCall,
-            self.callback
+            self.handle_call
         )
 
-    @property
-    def has_call(self):
-        return self.owner_room is not None
-
-    def callback(self, call):
-        self.owner_room = call.room
+    def handle_call(self, msg):
+        self.owner_room = msg.room
+        self.received_call.set()

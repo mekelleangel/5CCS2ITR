@@ -25,9 +25,8 @@ class MemoryNode:
             self.lookup_callback
         )
 
-    
     def observation_callback(self, msg):
-        self.observations = msg + self.observations #* prepend so recent memories to the front
+        self.observations.insert(0, msg) #* prepend so recent memories to the front
     
     def lookup_callback(self, request):
         observation, found = None, False

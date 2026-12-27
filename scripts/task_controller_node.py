@@ -1,12 +1,15 @@
 import rospy
+from geometry_msgs.msg import Pose2D
 from itr_coursework.msg import PackingRequest
 from itr_coursework.srv import FindObject, FindObjectResponse, LookupObject
+from src.navigation import Map
 
 class TaskControllerNode:
     """
     """
 
     def __init__(self):
+        self.map = Map()
         self.search_memory = rospy.ServiceProxy(
             "/memory/lookup", LookupObject
         )
@@ -24,14 +27,16 @@ class TaskControllerNode:
     def find_object_callback(self, request):
         memory = self.search_memory(request.object_name)
         if memory.found:
-            target_viewpoint = memory.observation.viewpoint
+            target_pose = memory.observation.viewpoint
         else:
-            target_viewpoint = "Room E" #*
+            roomE = self.map.get_room("E")
+            target_pose = Pose2D(roomE.centre.x, roomE.centre.y,)
 
+        # publish the request for the request handler 
         self.request_publisher.publish(
             PackingRequest(
                 target_object = request.object_name,
-                target_viewpoint = target_viewpoint
+                target_pose = target_pose
             )
         )
         return FindObjectResponse(seen=memory.found)

@@ -1,8 +1,11 @@
 import rospy
+import actionlib
 import smach
 
 from src.publishers import velocity_publisher
-from src.navigator import rotate, ROTATION_MAX, CMD_ZERO
+from src.navigation import rotate, ROTATION_MAX, CMD_ZERO
+from itr_coursework.msg import ApproachPersonAction, ApproachPersonGoal
+from actionlib_msgs.msg import GoalStatus
 
 
 class AwaitCallState(smach.State):
@@ -29,6 +32,43 @@ class AwaitCallState(smach.State):
         return "preempted"
 
 
+class ApproachPersonState(smach.State):
+    def __init__(self):
+        smach.State.__init__(
+            self,
+            outcomes = ["succeeded", "failed"],
+        )
+        self.client = actionlib.SimpleActionClient(
+            "/approach_person", ApproachPersonAction
+        )        
+
+    """
+    def execute(self, userdata):
+        self.client.wait_for_server()
+        self.client.send_goal(ApproachPersonGoal())
+        self.client.wait_for_result()
+
+        if self.client.get_state() == GoalStatus.SUCCEEDED:
+            return "succeeded"
+    """
+
+    # add premption check
+    def execute(self, userdata):
+        self.client.send_goal(ApproachPersonGoal())
+
+        while not rospy.is_shutdown():
+            if self.preempt_requested():
+                self.client.cancel_goal()
+                self.service_preempt()
+                return "preempted"
+
+        if self.client.wait_for_result(rospy.Duration(0.1)):
+            if self.client.get_state() == GoalStatus.SUCCEEDED:
+                return "succeeded"
+            return "failed"
+
+
+
 class AwaitRequestState(smach.State):
     def __init__(self, request_handler):
         smach.State.__init__(
@@ -46,12 +86,15 @@ class AwaitRequestState(smach.State):
 
             self.handler.received_request.wait()
             userdata.target_object = self.handler.target_object
-            userdata.target_viewpoint = self.handler.target_viewpoint
+            userdata.target_pose = self.handler.target_pose
             return "received"
             
         return "preempted"
 
     
+
+
+# ----------------------------------------------------------------------------
 
 
 class SearchRoom(smach.State):
@@ -75,7 +118,6 @@ class SearchRoom(smach.State):
 
 
 
-# ----------------------------------------------------------------------------
 
 
 

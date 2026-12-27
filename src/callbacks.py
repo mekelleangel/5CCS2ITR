@@ -15,7 +15,6 @@ def activation_callback(userdata):
     publisher.publish("start")
     return "succeeded"
 
-
 def meet_request_callback(userdata):
     request = MeetRequest()
     request.stamp = userdata.last_seen

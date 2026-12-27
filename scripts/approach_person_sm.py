@@ -13,7 +13,7 @@ from itr_coursework.msg import (
     ApproachResult,
     ApproachFeedback
 )
-from src.navigator import CMD_ZERO, CMD_ROTATE, ROTATION_TIME
+from src.navigation import CMD_ZERO, CMD_ROTATE, ROTATION_TIME
 from src.actions import rotate
 
 

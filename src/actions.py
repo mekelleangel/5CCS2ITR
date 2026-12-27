@@ -1,5 +1,5 @@
 import rospy
-from navigator import CMD_ROTATE, Navigator
+from src.navigation import CMD_ROTATE
 from publishers import velocity_publisher
 
 """

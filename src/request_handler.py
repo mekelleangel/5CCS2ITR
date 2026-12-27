@@ -16,5 +16,5 @@ class RequestHandler:
 
     def handle_request(self, msg):
         self.target_object = msg.target_object
-        self.target_viewpoint = msg.target_object
+        self.target_pose = msg.target_pose
         self.received_request.set()

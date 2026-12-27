@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # coding=utf-8
 import rospy
-from src import Navigator
+from src.navigation import Map, get_pose_at
 from itr_coursework.msg import ImageDetections, Observation
 
 class ObserverNode:
@@ -11,7 +11,7 @@ class ObserverNode:
     """
     def __init__(self):
         rospy.init_node("observer_node")
-        self.navigator = Navigator()
+        self.map = Map()
         self.detection_subscriber = rospy.Subscriber(
             "/camera/image/detections",
             ImageDetections,
@@ -33,8 +33,8 @@ class ObserverNode:
         
         if observations:
             header = msg.image.header
-            pose = self.navigator.get_pose_at(header.stamp)
-            room = self.navigator.orient(pose)
+            pose = get_pose_at(header.stamp)
+            room = self.map.orient(pose)
 
             for category in observations:
                 observation = Observation()

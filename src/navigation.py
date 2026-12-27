@@ -29,64 +29,46 @@ ROTATION_MAX = 7 # ...and hence need to turn 7 time to view whole room + allowan
 
 """
 
-class Navigator:
+class Map:
     def __init__(self):
-        pass
+        self._roomA = Room("A", [10, 20], [10,20]) #* add coordinates
+        self._roomB = Room("B", [10, 20], [10,20])
+        self._roomC = Room("C", [10, 20], [10,20])
+        self._roomD = Room("D", [10, 20], [10,20])
+        self._roomE = Room("E", [10, 20], [10,20])
+        self._roomF = Room("F", [10, 20], [10,20])
 
     @property
-    def map(self): return [
-        Room("A", [10, 10], [10,10]), #* add coordinates
-        Room("B", [10, 10], [10,10]),
-        Room("C", [10, 10], [10,10]),
-        Room("D", [10, 10], [10,10]),
-        Room("E", [10, 10], [10,10]),
-        Room("F", [10, 10], [10,10]),
+    def rooms(self): return [
+        self._roomA, self._roomB, self._roomC, 
+        self._roomD, self._roomE, self._roomF,
     ]
 
     def get_room(self, name):
-        for room in self.map:
+        for room in self.rooms:
             if room.name == name:
                 return room
         return "" #* some kinda error if room can't be found
-    
-    def get_pose_at(self, timestamp):
-        try:
-            transform = tf2.Buffer().lookup_transform(
-                "map",
-                "base_footprint",
-                timestamp,
-                rospy.Duration(1)
-            )
-        except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
-            rospy.logwarn("Could not get pose")
-            return None
-
-        pose = Pose2D()
-        pose.x = transform.transform.translation.x
-        pose.y = transform.transform.translation.y
-
-        rotation = transform.transform.rotation
-        quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
-        roll, pitch, yaw = euler_from_quaternion(quaternion)
-        pose.theta = yaw
-
-        return pose
 
     def orient(self, coords):
         """Figure out where in the map you are using coordinates"""
-        for room in self.map:
+        for room in self.rooms:
             if coords in room:
                 return room.name
         return "" #* some kinda error if room can't be found
 
 
-    def create_move_goal(self, room_name):
-        room = self.get_room(room_name)
-        x, y = room.centre
-        q = quaternion_from_euler(0, 0, 90) #* what yaw should it have?
+class Navigator:
+    def __init__(self, map):
+        self.map = map
+
+    def create_move_goal(self, target):
+        match target:
+            case str(): x, y, q = self._get_coordinates_from_name(target)
+            case Pose2D(): x, y, q = self._get_coordinates_from_pose(target)
+            case _: return None
 
         goal = MoveBaseGoal()
-        
         goal.target_pose.header.frame_id = "map"
         goal.target_pose.header.stamp = rospy.Time.now()
 
@@ -99,9 +81,45 @@ class Navigator:
         goal.target_pose.pose.orientation.w = q[3]
 
         return goal
+    
+
+    def _get_coordinates_from_name(self, room_name):
+        room = self.map.get_room(room_name)
+        x, y = room.centre
+        q = quaternion_from_euler(0, 0, 90)
+
+        return x, y, q
 
 
+    def _get_coordinates_from_pose(self, pose):
+        q = quaternion_from_euler(0, 0, pose.theta) #* what yaw should it have? facing the door?
+        return pose.x, pose.y, q
 
+
+# move to memory?
+def get_pose_at(timestamp):
+    try:
+        transform = tf2.Buffer().lookup_transform(
+            "map",
+            "base_footprint",
+            timestamp,
+            rospy.Duration(1)
+        )
+    except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
+        rospy.logwarn("Could not get pose")
+        return None
+
+    pose = Pose2D()
+    pose.x = transform.transform.translation.x
+    pose.y = transform.transform.translation.y
+
+    rotation = transform.transform.rotation
+    quaternion = (rotation.x, rotation.y, rotation.z, rotation.w)
+    roll, pitch, yaw = euler_from_quaternion(quaternion)
+    pose.theta = yaw
+
+    return pose
+    
 
 def rotate():
     """

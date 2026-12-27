@@ -11,7 +11,7 @@ from itr_coursework.msg import YOLODetection
 from itr.coursework.action import ApproachAction, ApproachGoal
 
 from src import CallHandler, RequestHandler
-from src.navigator import Navigator
+from src.navigation import Navigator, Map
 
 from src.states import AwaitCallState, AwaitRequestState
 
@@ -36,8 +36,9 @@ RENAMING
 
 
 def main():
-
-    navigator = Navigator()
+    
+    map = Map()
+    navigator = Navigator(map)
 
     sm = smach.StateMachine(
         outcomes = ["finished"]
@@ -45,6 +46,9 @@ def main():
 
     # shared userdata
     sm.userdata.owner_room = ""
+    sm.userdata.target_object = ""
+    sm.userdata.target_pose = None
+
     sm.userdata.request = None
     sm.userdata.item = ""
     sm.userdata.delivery_room = ""
@@ -126,7 +130,10 @@ def main():
             transitions={
                 "received": "GO_TO_POSE",
             },
-            output_keys = ["target_object", "target_viewpoint"]
+            remapping = {
+                "target_object": "target_object",
+                "target_pose": "target_pose"
+            }
         )
 
         smach.StateMachine.add(
@@ -134,12 +141,12 @@ def main():
             smach_ros.SimpleActionState(
                 "move_base",
                 MoveBaseAction,
-                goal = MemoryNode.useful_observation #*
+                goal_callbaack = lambda userdata, goal: navigator.create_move_goal(userdata.target_pose)
             ),
             transitions = {
                 "succeeded": "DETECT_OBJECT",
-                "aborted": "AWAIT_CALL", #*
-                "preempted": "AWAIT_CALL" #*
+                "aborted": "AWAIT_CALL", #* what should it actually do?
+                "preempted": "AWAIT_CALL" #* what should it actually do?
             }
         )
 
@@ -150,32 +157,16 @@ def main():
                 YOLODetection,
                 response_cb = detect_item_callback,
                 outcomes = ["found", "not_found", "succeeded", "aborted", "preempted"],
-                input_keys = ["object"]
+                input_keys = ["target_object"]
             ),
             transitions={
                 "found": "COLLECT_OBJECT",
-                "not_found": "", #*
+                "not_found": "SEARCH_ROOM", #*
                 "succeeded": "", #*
                 "aborted": "", #*
                 "preempted": "" #*
             },
         )
-
-
-        smach.StateMachine.add(
-            "GO_TO_ROOM_E",
-            smach_ros.SimpleActionState(
-                "move_base",
-                MoveBaseAction,
-                goal = navigator.create_move_goal("E")
-            ),
-            transitions = {
-                "succeeded": "SEARCH_ROOM",
-                "aborted": "", #*
-                "preempted": "" #*
-            }
-        )
-
 
         smach.StateMachine.add(
             "SEARCH_ROOM",

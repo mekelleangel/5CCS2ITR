@@ -3,6 +3,7 @@ import tf2_ros as tf2
 from move_base_msgs.msg import MoveBaseGoal
 from tf.transformations import quaternion_from_euler, euler_from_quaternion
 from geometry_msgs.msg import Twist, Pose2D
+from nav_msgs.msg import Odometry
 from publishers import velocity_publisher
 
 from dataclasses import dataclass
@@ -141,3 +142,28 @@ def rotate():
     rate.sleep()
 
     return True
+
+
+import math
+
+class OdometryTracker:
+    def __init__(self):
+        self.yaw = None
+        self.odometry_subscriber = rospy.Subscriber(
+            "/odom",
+            Odometry,
+            self.odom_callback
+        )
+
+    def odom_callback(self, msg):
+        q = msg.pose.pose.orientation
+        _, _, yaw = euler_from_quaternion(
+            [q.x, q.y, q.z, q.w]
+        )
+        self.yaw = yaw
+
+def angle_difference(current, previous):
+    return math.atan2(
+        math.sin(current - previous),
+        math.cos(current - previous)
+    )

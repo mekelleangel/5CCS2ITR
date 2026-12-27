@@ -1,6 +1,7 @@
 import rospy
 from itr_coursework.msg import Observation
 from itr_coursework.srv import LookupObject, LookupObjectResponse
+from geometry_msgs.msg import Pose2D
 
 class MemoryNode:
     """
@@ -14,10 +15,16 @@ class MemoryNode:
 
     def __init__(self):
         self.observations = []
+        self.owner_position = Pose2D()
         self.observation_subscriber = rospy.Subscriber(
             "/packing/observations",
             Observation,
             self.observation_callback
+        )
+        self.position_subscriber = rospy.Subscriber(
+            "/packing/owner_position",
+            Pose2D,
+            self.position_callback
         )
         self.lookup_service = rospy.Service(
             "/memory/lookup",
@@ -27,6 +34,11 @@ class MemoryNode:
 
     def observation_callback(self, msg):
         self.observations.insert(0, msg) #* prepend so recent memories to the front
+
+    def position_callback(self, msg):
+        self.owner_position.x = msg.x
+        self.owner_position.y = msg.y
+        # theta?
     
     def lookup_callback(self, request):
         observation, found = None, False

@@ -27,6 +27,7 @@ class ApproachPersonServer:
         self.latest_distance = float()
         self.last_seen = rospy.Time(0)
 
+        self.rate = rospy.Rate(10)
         self.odom = OdometryTracker()
         self.latest_bearing = float()
         self.person_position = PointStamped()
@@ -62,12 +63,16 @@ class ApproachPersonServer:
             detection.category.lower() == "person"
             for detection in msg.detections
         )
-        self.latest_image_stamp = msg.image.header.stamp
+        if self._person_visible:
+            self.latest_image_stamp = msg.image.header.stamp
 
     def position_callback(self, msg):
         if msg.header.stamp != self.latest_image_stamp: return
-        if msg.category == "person": #* not a field??? it does tell you wtf its giving you the location for????
-            self.person_position = msg.point
+        # if msg.category == "person": #* not a field??? it doesnt tell you wtf its giving you the location for????
+        pos = Pose2D
+        pos.x = msg.point.x
+        pos.y = msg.point.y
+        self.person_position = pos
 
 
     def execute(self, goal):
@@ -79,7 +84,7 @@ class ApproachPersonServer:
 
                 # search by turning until the person is visible or we do full rotation
                 while not self.person_visible:
-                    if self.preempted() or rospy.is_shutdown:
+                    if self.preempted() or rospy.is_shutdown():
                         return
 
                     current_yaw = self.odom.yaw
@@ -95,12 +100,12 @@ class ApproachPersonServer:
 
                 # appraoch person while the person is in view
                 while self.person_visible:
-                    if self.preempted() or rospy.is_shutdown:
+                    if self.preempted() or rospy.is_shutdown():
                         return
 
                     if 0.5 <= self.latest_distance <= 1:
                         self.stop_robot()
-                        self.meet_person(self.latest_image_stamp) # call /packing/meet with the timestamp of the fresh image of the person
+                        self.meet_person() # call /packing/meet with the timestamp of the fresh image of the person. #* should actually be called in main node not inside this node
                         self.position_publisher.publish(self.person_position) # for MemoryNode to store
                         self.server.set_succeeded(
                             ApproachResult(
@@ -111,7 +116,7 @@ class ApproachPersonServer:
                         )
                         return
 
-                    self.move_towards_person(self.person_position)
+                    self.move_towards_person()
                     self.publish_feedback()
                     rospy.sleep(0.1)
 
@@ -121,26 +126,28 @@ class ApproachPersonServer:
             self.stop_robot()
 
 
-
-
-    def search_for_person(self):
-        pass
-
-    def approach_person(self):
-        pass
-
-    def meet_person(self, person_image):
+    def meet_person(self):
         meet_service = rospy.ServiceProxy("/packing/meet", Meet)
-        meet_service(person_image.header.stamp)
+        meet_service(self.latest_image_stamp)
 
     def rotate_robot(self):
         self.velocity_publisher.publish(CMD_ROTATE)
 
     def stop_robot(self):
         self.velocity_publisher.publish(CMD_STOP)
+        while not rospy.is_shutdown() and (
+            self.odom.linear_speed > 1e-3 or self.odom.angular_speed > 1e-3
+            ):
+            self.velocity_publisher.publish(CMD_STOP)
+            self.rate.sleep()
 
-    def move_towards_person(self, distance):
-        pass
+
+    def move_towards_person(self):
+        dx = self.person_position.x - self.odom.x
+        dy = self.person_position.y - self.odom.y
+        dist_error = math.hypot(dx, dy)
+        desired_yaw = math.atan2(dy, dx)
+        heading_error = angle_difference(desired_yaw, self.odom.yaw)
 
     def publish_feedback(self):
         pass
@@ -158,7 +165,8 @@ class ApproachPersonServer:
                     last_seen = self.last_seen,
                 )
             )
-        return True
+            return True
+        return False
 
     def full_rotation_completed(self):
         if abs(self.rotation) >= 2 * math.pi:
@@ -170,7 +178,8 @@ class ApproachPersonServer:
                     last_seen = self.last_seen, #*
                 )
             )
-        return True
+            return True
+        return False
 
     @property
     def person_visible(self):
@@ -190,10 +199,8 @@ class ApproachPersonServer:
     def execute__(self, goal):
         rospy.loginfo("Received approach person goal")
 
-        rate = rospy.rate(10)
-
         try:
-            while not rospy.is_shutdown:
+            while not rospy.is_shutdown():
                 if self.server.is_preempt_requested():
                     self.server.set_preempted(
                         ApproachResult(
@@ -246,7 +253,7 @@ class ApproachPersonServer:
                     twist.linear.x = max(0.08, min(0.25, 0.4 * (dist - self.stop_distance)))
                 self.velocity_publisher.publish(twist)
 
-                rate.sleep()
+                self.rate.sleep()
         finally:
             # publish location of person so MemoryNode can store it
             self.velocity_publisher.publish(CMD_ZERO)

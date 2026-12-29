@@ -2,7 +2,7 @@ import rospy
 import tf2_ros as tf2
 from move_base_msgs.msg import MoveBaseGoal
 from tf.transformations import quaternion_from_euler, euler_from_quaternion
-from geometry_msgs.msg import Twist, Pose2D
+from geometry_msgs.msg import Twist, Pose2D, Vector3
 from nav_msgs.msg import Odometry
 from publishers import velocity_publisher
 
@@ -148,7 +148,11 @@ import math
 
 class OdometryTracker:
     def __init__(self):
-        self.yaw = None
+        self.x = 0.0
+        self.y = 0.0
+        self.yaw = 0.0
+        self.linear_velocity = Vector3()
+        self.angular_velocity = Vector3()
         self.odometry_subscriber = rospy.Subscriber(
             "/odom",
             Odometry,
@@ -156,14 +160,35 @@ class OdometryTracker:
         )
 
     def odom_callback(self, msg):
+        self.x = msg.pose.pose.position.x
+        self.y = msg.pose.pose.position.y
         q = msg.pose.pose.orientation
         _, _, yaw = euler_from_quaternion(
             [q.x, q.y, q.z, q.w]
         )
         self.yaw = yaw
+        self.linear_velocity = msg.twist.twist.linear
+        self.angular_velocity = msg.twist.twist.angular
 
-def angle_difference(current, previous):
+    @property
+    def linear_speed(self):
+        return math.sqrt(
+            self.linear_velocity.x**2 +
+            self.linear_velocity.y**2 +
+            self.linear_velocity.z**2
+        )
+
+    @property
+    def angular_speed(self):
+        return math.sqrt(
+            self.angular_velocity.x**2 +
+            self.angular_velocity.y**2 +
+            self.angular_velocity.z**2
+        )
+
+
+def angle_difference(alpha, beta):
     return math.atan2(
-        math.sin(current - previous),
-        math.cos(current - previous)
+        math.sin(alpha - beta),
+        math.cos(alpha - beta)
     )

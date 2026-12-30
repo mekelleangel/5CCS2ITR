@@ -8,23 +8,12 @@ But it was useful in the end so I used it
 """
 
 from dataclasses import dataclass
-from .axis_range import AxisRange
-from .numtype import NumType
+from .private._axis_range import AxisRange
+from .private._numtype import NumType
+from .private._coordinate import Coordinate
 
 
 class Room:
-    @dataclass
-    class Coordinate:
-        x : NumType | None = None
-        y : NumType | None = None
-
-        def __repr__(self):
-            return f"({self.x!r}, ({self.y!r})"
-
-        def __iter__(self):
-            yield self.x
-            yield self.y
-
     def __init__(self, name = "", x = None, y = None):
         self.name = name
         self.x = AxisRange() if x is None else x
@@ -78,4 +67,4 @@ class Room:
                 
     @property
     def centre(self):
-        return self.Coordinate(self.x.midpoint, self.y.midpoint)
+        return Coordinate(self.x.midpoint, self.y.midpoint)

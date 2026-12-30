@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from .numtype import NumTypeError, NumType
+from ._numtype import NumTypeError, NumType
 
 class AxisRange:
 

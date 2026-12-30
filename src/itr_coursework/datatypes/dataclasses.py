@@ -1,0 +1,47 @@
+"""
+Custom types to store and pass data
+"""
+from rospy import Time
+from geometry_msgs import Pose2D
+
+from dataclasses import dataclass
+
+from . import Room
+
+
+@dataclass(frozen=True)
+class BBox:
+    x1: int
+    x2: int
+    y1: int
+    y2: int
+
+    @property
+    def centre(self) -> tuple[float, float]:
+        return (
+            (self.x1 + self.x2)/2, (self.y1 + self.y2)/2
+        )
+    
+@dataclass
+class Detection:
+    category: str
+    confidence: float
+    bbox: BBox
+    image_stamp: Time
+
+@dataclass
+class PositionEstimate:
+    distance: float
+    bearing: int
+    image_stamp: Time
+
+@dataclass
+class Viewpoint:
+    pose: Pose2D
+    room: Room
+    image_stamp: Time
+
+@dataclass
+class ItemRecord:
+    category: str
+    viewpoint: Viewpoint

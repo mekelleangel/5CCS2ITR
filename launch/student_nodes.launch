@@ -10,6 +10,7 @@
     <node pkg="itr_coursework" type="itr_cw_2627_CS" name="itr_cw_2627_CS" output="screen" args="--video_folder $(arg video_folder) --seed $(arg seed)" required="true"/>
     
     <node pkg="itr_coursework" type="main_node.py" name="main_node" required="true" output="screen" />
+    <node pkg="itr_coursework" type="approach_server.py" name="approach_server" required="true" args="--source sim" output="screen" />
 
     <include file="$(find speech_database)/launch/speech.launch" />
     <include file="$(find ros_vosk)/launch/ros_vosk.launch" />

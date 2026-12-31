@@ -27,7 +27,11 @@ class Detection:
     category: str
     confidence: float
     bbox: BBox
+
+@dataclass
+class ImageDetections:
     image_stamp: Time
+    detections: list[Detection]
 
 @dataclass
 class PositionEstimate:

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # coding=utf-8
+#* ^
 import rospy
 
 import threading
@@ -15,11 +16,10 @@ from .yolo_detector import YoloDetector
 
 class ImageProcessor:
     '''
-    When activated, it takes in all camera images, runs yolo on them, and 
+    When enabled, it takes in all camera images, runs yolo on them, and 
     publishes the image alongside the detections
     '''
     def __init__(self):
-        self.activated = False
         self._lock = threading.Lock()
         self._new_frame_event = threading.Event()
         self._latest_image: Image | None = None
@@ -40,8 +40,10 @@ class ImageProcessor:
         self._worker = threading.Thread(target=self._inference_loop, daemon=True)
         self._worker.start()
 
+        self.enabled = False
+
     def _cam_callback(self, msg):
-        if not self.activated:
+        if not self.enabled:
             return
         with self._lock:
             self._latest_image = msg
@@ -49,28 +51,21 @@ class ImageProcessor:
 
     def _inference_loop(self) -> None:
         while not rospy.is_shutdown():
-            # Block until a new frame arrives (timeout ensures clean exit on Ctrl+C)
-            if not self._new_frame_event.wait(timeout=0.5):
+            if not self._new_frame_event.wait(timeout=0.5): # Block until a new frame arrives
                 continue
 
             with self._lock:
-                msg = self._latest_image
+                img = self._latest_image
                 self._latest_image = None
                 self._new_frame_event.clear()
 
-            if msg is not None:
-                detections = self._detector.detect(msg)
+            if img is not None:
+                detections = self._detector.detect(img)
                 if detections:
-                    ids = ImageDetections(msg.header, detections)
-                    self.process(ids)
+                    ids = ImageDetections(img.header, detections)
+                    self._process(ids)
 
-    def enable(self):
-        self.activated = True
-
-    def disable(self):
-        self.activated = False
-
-    def process(self, ids: ImageDetections):
+    def _process(self, ids: ImageDetections):
         ids.detections = [d for d in ids.detections if d.confidence >= 70]
         requestables = [
             d.category for d in ids.detections 
@@ -78,9 +73,9 @@ class ImageProcessor:
         ]
         if requestables:
             ids.requestables = requestables
-            self.make_observations(ids)
+            self._make_observations(ids)
 
-    def make_observations(self, ids):
+    def _make_observations(self, ids):
             header = ids.header
             pose = memory.get_pose_at_time(header.stamp)
             room_name = self._map.orient(pose)
@@ -96,6 +91,11 @@ class ImageProcessor:
 
                 self._obs_publisher.publish(observation)
 
+    def enable(self):
+        self.enabled = True
+
+    def disable(self):
+        self.enabled = False
 
 
 

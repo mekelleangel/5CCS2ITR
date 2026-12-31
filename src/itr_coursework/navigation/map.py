@@ -48,3 +48,9 @@ class Map:
             if coords in room:
                 return room
         raise LookupError(f"Coordinates {coords} are not in any room")
+
+    def get_room_waypoints(self, room):
+        """Return search or navigation waypoints"""
+
+    def transform_point(self, point, target_frame, stamp):
+        """Transform a detected point into another frame"""

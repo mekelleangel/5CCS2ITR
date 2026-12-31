@@ -28,7 +28,7 @@ class ImageProcessor:
         self._cam_subscriber = rospy.Subscriber(
             "/camera/image",
             Image,
-            self.cam_callback,
+            self._cam_callback,
             queue_size = 1,
             buff_size = 2**24
         )
@@ -40,7 +40,7 @@ class ImageProcessor:
         self._worker = threading.Thread(target=self._inference_loop, daemon=True)
         self._worker.start()
 
-    def cam_callback(self, msg):
+    def _cam_callback(self, msg):
         if not self.activated:
             return
         with self._lock:
@@ -64,6 +64,11 @@ class ImageProcessor:
                     ids = ImageDetections(msg.header, detections)
                     self.process(ids)
 
+    def enable(self):
+        self.activated = True
+
+    def disable(self):
+        self.activated = False
 
     def process(self, ids: ImageDetections):
         ids.detections = [d for d in ids.detections if d.confidence >= 70]

@@ -1,7 +1,6 @@
 """
-Publishes velocity command
+Publishes velocity commands- used inside /approach_person.
 """
-
 
 import rospy
 from move_base_msgs.msg import MoveBaseGoal

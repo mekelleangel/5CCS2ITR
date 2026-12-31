@@ -6,6 +6,19 @@ from datatypes import Room
 """
 #* Coord in room can be True for more than one Room (doorways, open-plan areas). Decide tie-breaker up front (first match, smallest area, or hysteresis so it doesn't flicker on a boundary).
 #* Make sure (x, y) is in the same coordinate frame as your Room bounds (usually map, not odom—odom drifts).
+
+give coords, get room name
+give coords, get room
+
+give room name, get room object
+give room name, get coords (centre, entrance)
+
+
+should always return room objects because they contain everything we need
+
+give room name, get room object
+give coords, get room object
+
 """
 
 class Map:
@@ -23,20 +36,15 @@ class Map:
         self._roomD, self._roomE, self._roomF,
     ]
 
-    def get_room(self, name) -> Room:
+    def get_room(self, name: str) -> Room:
         for room in self.rooms:
             if room.name == name.upper():
                 return room
         raise LookupError(f"Room with name {name} does not exist")
 
-    def orient(self, coords) -> str:
-        """Return name of a location in the map using coordinates"""
+    def orient(self, coords) -> Room:
+        """Return the room the given coordinates are in"""
         for room in self.rooms:
             if coords in room:
-                return room.name
-        raise LookupError(f"Coordinates {coords} do not exist within the map")
-
-    def get_coordinates_for_room(self, room_name):
-        room = self.get_room(room_name)
-        q = quaternion_from_euler(0, 0, 90)
-        return room.centre.x, room.centre.y, q
+                return room
+        raise LookupError(f"Coordinates {coords} are not in any room")

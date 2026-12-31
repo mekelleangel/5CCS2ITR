@@ -43,7 +43,6 @@ class OdometryTracker:
             self.yaw = yaw
             self.linear_velocity = msg.twist.twist.linear
             self.angular_velocity = msg.twist.twist.angular
-            self._ready_event.set()
 
 
     @property

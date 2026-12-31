@@ -2,9 +2,9 @@
 System to allow easy setting and checking of room bounds in order 
 to figure out which room the robot is in
 
-Dear code inspector, if you see this, it this is super uneccessary and nothing 
-to do with the coursework, I just did it for fun cause I got sidetracked oops 
-But it was useful in the end so I used it
+Dear code inspector, if you see this, this is lowkey nothing to do with the 
+coursework, I just got sidetracked oops 
+But it was useful in the end so I used it!
 """
 
 from dataclasses import dataclass
@@ -17,6 +17,7 @@ class Room:
         self.name = name
         self.x = AxisRange() if x is None else x
         self.y = AxisRange() if y is None else y
+        self.entrance = AxisRange() if y is None else y
 
     def __repr__(self):
         return f"Room(name={self.name!r}, x={self.x!r}, y={self.y!r})"
@@ -63,7 +64,7 @@ class Room:
     @y.setter
     def y(self, value):
             self._y = self._parse_range(value, "y")
-                
+
     @property
     def centre(self):
         return Coordinate(self.x.midpoint, self.y.midpoint)

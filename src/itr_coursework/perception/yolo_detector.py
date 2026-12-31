@@ -19,7 +19,7 @@ class YoloDetector:
             config_path = "/opt/darknet/cfg/yolov4.cfg",
             weights_path = "/opt/darknet/yolov4.weights",
             lib_darknet_path = "/opt/darknet/libdarknet.so",
-            meta_path = "/home/k23046260/ros_ws/src/itr_coursework/cfg/coco.data"
+            meta_path = "/home/k23046260/ros_ws/src/itr_coursework/cfg/coco.data" #*
         )
 
     def _format_image(self, ros_img_msg):

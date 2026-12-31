@@ -23,13 +23,13 @@ class Map:
         self._roomD, self._roomE, self._roomF,
     ]
 
-    def get_room(self, name):
+    def get_room(self, name) -> Room:
         for room in self.rooms:
             if room.name == name.upper():
                 return room
         raise LookupError(f"Room with name {name} does not exist")
 
-    def orient(self, coords):
+    def orient(self, coords) -> str:
         """Return name of a location in the map using coordinates"""
         for room in self.rooms:
             if coords in room:

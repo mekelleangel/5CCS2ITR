@@ -32,7 +32,7 @@ class TaskControllerNode:
             roomE = self.map.get_room("E")
             target_pose = Pose2D(roomE.centre.x, roomE.centre.y,)
 
-        # publish the request for the request handler 
+        # publish the request for the request handler #* nvm not allowed fuck my life
         self.request_publisher.publish(
             PackingRequest(
                 target_object = request.object_name,

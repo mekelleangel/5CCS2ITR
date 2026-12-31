@@ -33,6 +33,7 @@ class Detection:
 class ImageDetections:
     header: Header
     detections: list[Detection]
+    requestables: list[str] | None = None
 
 @dataclass
 class PositionEstimate:

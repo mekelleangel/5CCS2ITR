@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # coding=utf-8
 import rospy
-from src.navigation import Map, get_pose_at
+
 from itr_coursework.msg import Observation
 
+from navigation import Map
+import memory
 from datatypes import ImageDetections
 
 class ObserverNode:
@@ -30,7 +32,7 @@ class ObserverNode:
         
         if observations:
             header = ids.header
-            pose = get_pose_at(header.stamp)
+            pose = memory.get_pose_at_time(header.stamp)
             room = self.map.orient(pose)
 
             for category in observations:
@@ -38,7 +40,7 @@ class ObserverNode:
                 observation.header = header
                 observation.category = category
                 observation.objects_in_view = objects_in_view
-                observation.room = room.name
+                observation.room = room
                 observation.viewpoint = pose
 
                 self.publisher.publish(observation)

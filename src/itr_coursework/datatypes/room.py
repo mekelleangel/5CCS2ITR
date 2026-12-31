@@ -9,7 +9,6 @@ But it was useful in the end so I used it
 
 from dataclasses import dataclass
 from .private._axis_range import AxisRange
-from .private._numtype import NumType
 from .private._coordinate import Coordinate
 
 

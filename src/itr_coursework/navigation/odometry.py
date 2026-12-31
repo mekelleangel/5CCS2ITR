@@ -14,18 +14,22 @@ def angle_difference(alpha, beta):
     )
 
 class OdometryTracker:
-    def __init__(self):
-        self._lock = threading.Lock()
-        self.received = False #checking this prevents a movement loop from starting before real odometry data has arrived and hence reading the default values
+    def __init__(self, timeout: float = 5.0):
+        self._lock = threading.RLock()
         self.x = 0.0
         self.y = 0.0
         self.yaw = 0.0
         self.linear_velocity = Vector3()
         self.angular_velocity = Vector3()
+
+        initial_msg = rospy.wait_for_message("/odom", Odometry, timeout=timeout)
+        self._odom_callback(initial_msg)
+
         self.odometry_subscriber = rospy.Subscriber(
             "/odom",
             Odometry,
-            self._odom_callback
+            self._odom_callback,
+            queue_size = 1
         )
 
     def _odom_callback(self, msg):
@@ -39,7 +43,8 @@ class OdometryTracker:
             self.yaw = yaw
             self.linear_velocity = msg.twist.twist.linear
             self.angular_velocity = msg.twist.twist.angular
-            self.received = True
+            self._ready_event.set()
+
 
     @property
     def pose(self):
@@ -58,4 +63,8 @@ class OdometryTracker:
             w = self.angular_velocity
             return math.hypot(w.x, w.y, w.z)
 
+    @property
+    def stopped(self):
+        with self._lock:
+            return self.linear_speed < 0.01 and self.angular_speed < 0.02
 

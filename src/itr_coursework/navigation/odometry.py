@@ -4,9 +4,7 @@ from geometry_msgs.msg import Vector3
 from nav_msgs.msg import Odometry
 
 import math
-from dataclasses import dataclass
-
-from datatypes import Room
+import threading
 
 
 def angle_difference(alpha, beta):
@@ -17,6 +15,8 @@ def angle_difference(alpha, beta):
 
 class OdometryTracker:
     def __init__(self):
+        self._lock = threading.Lock()
+        self.received = False #checking this prevents a movement loop from starting before real odometry data has arrived and hence reading the default values
         self.x = 0.0
         self.y = 0.0
         self.yaw = 0.0
@@ -25,34 +25,37 @@ class OdometryTracker:
         self.odometry_subscriber = rospy.Subscriber(
             "/odom",
             Odometry,
-            self.odom_callback
+            self._odom_callback
         )
 
-    def odom_callback(self, msg):
-        self.x = msg.pose.pose.position.x
-        self.y = msg.pose.pose.position.y
+    def _odom_callback(self, msg):
         q = msg.pose.pose.orientation
         _, _, yaw = euler_from_quaternion(
             [q.x, q.y, q.z, q.w]
         )
-        self.yaw = yaw
-        self.linear_velocity = msg.twist.twist.linear
-        self.angular_velocity = msg.twist.twist.angular
+        with self._lock: #* lock while we update shared variables
+            self.x = msg.pose.pose.position.x
+            self.y = msg.pose.pose.position.y
+            self.yaw = yaw
+            self.linear_velocity = msg.twist.twist.linear
+            self.angular_velocity = msg.twist.twist.angular
+            self.received = True
+
+    @property
+    def pose(self):
+        with self._lock:
+            return self.x, self.y, self.yaw
 
     @property
     def linear_speed(self):
-        return math.sqrt(
-            self.linear_velocity.x**2 +
-            self.linear_velocity.y**2 +
-            self.linear_velocity.z**2
-        )
+        with self._lock:
+            v = self.linear_velocity
+            return math.hypot(v.x, v.y, v.z)
 
     @property
     def angular_speed(self):
-        return math.sqrt(
-            self.angular_velocity.x**2 +
-            self.angular_velocity.y**2 +
-            self.angular_velocity.z**2
-        )
+        with self._lock:
+            w = self.angular_velocity
+            return math.hypot(w.x, w.y, w.z)
 
 

@@ -3,6 +3,7 @@ Custom types to store and pass data
 """
 from rospy import Time
 from geometry_msgs import Pose2D
+from std_msgs.msg import Header
 
 from dataclasses import dataclass
 
@@ -30,7 +31,7 @@ class Detection:
 
 @dataclass
 class ImageDetections:
-    image_stamp: Time
+    header: Header
     detections: list[Detection]
 
 @dataclass

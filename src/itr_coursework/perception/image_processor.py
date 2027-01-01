@@ -8,7 +8,7 @@ import threading
 from sensor_msgs.msg import Image
 from itr_coursework.msg import Observation
 
-import memory
+from itr_coursework import Memory
 from navigation import Map
 from datatypes import ImageDetections
 from .yolo_detector import YoloDetector
@@ -19,11 +19,12 @@ class ImageProcessor:
     When enabled, it takes in all camera images, runs yolo on them, and 
     publishes the image alongside the detections
     '''
-    def __init__(self):
+    def __init__(self, memory):
         self._lock = threading.Lock()
         self._new_frame_event = threading.Event()
         self._latest_image: Image | None = None
         self._map = Map()
+        self.memory = memory
         self._detector = YoloDetector()
         self._cam_subscriber = rospy.Subscriber(
             "/camera/image",
@@ -69,21 +70,25 @@ class ImageProcessor:
         ids.detections = [d for d in ids.detections if d.confidence >= 70]
         requestables = [
             d.category for d in ids.detections 
-            if d.category in memory.requestable_items
+            if d.category in self.memory.requestable_items
         ]
         if requestables:
             ids.requestables = requestables
             self._make_observations(ids)
 
     def _make_observations(self, ids):
-            header = ids.header
-            pose = memory.get_pose_at_time(header.stamp)
+            try: 
+                pose = self.memory.get_pose_at_time(ids.header.stamp)
+            except RuntimeError as e:
+                rospy.logerr(str(e))
+                return
+            
             room_name = self._map.orient(pose)
             objects_in_view = [d.category for d in ids.detections]
 
             for category in ids.requestables:
                 observation = Observation()
-                observation.header = header
+                observation.header = ids.header
                 observation.category = category
                 observation.objects_in_view = objects_in_view
                 observation.room = room_name
@@ -91,6 +96,7 @@ class ImageProcessor:
 
                 self._obs_publisher.publish(observation)
 
+            
     def enable(self):
         self.enabled = True
 
@@ -98,8 +104,9 @@ class ImageProcessor:
         self.enabled = False
 
 
-
+"""
 if __name__ == "__main__":
     rospy.init_node("image_processor")
     image_processor = ImageProcessor()
     rospy.spin()
+"""

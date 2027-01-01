@@ -1,3 +1,15 @@
+from geometry_msgs.msg import Pose2D
+import math
+
+#* will need to not return to this exact position when returning to owner
+def add_distance_to_pose(pose: Pose2D, distance: float, bearing: float = 0.0):
+    """Return a new Pose2D offset by distance along pose.theta + bearing"""
+    heading = pose.theta + bearing
+    return Pose2D(
+        x = pose.x + distance * math.cos(heading),
+        y = pose.y + distance * math.sin(heading),
+        theta = pose.theta
+    )
 
 
 def quaternion_to_yaw(quaternion): pass

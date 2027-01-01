@@ -3,7 +3,6 @@ Moves robot between rooms and stored viewpoints
 """
 
 import rospy
-import math
 from move_base_msgs.msg import MoveBaseGoal
 from tf.transformations import quaternion_from_euler
 from geometry_msgs.msg import Pose2D
@@ -11,8 +10,8 @@ from geometry_msgs.msg import Pose2D
 from .map import Map
 
 class Navigator:
-    def __init__(self):
-        self.map = Map()
+    def __init__(self, map: Map):
+        self.map = map
 
     def create_move_goal(self, target):
         """Create move goal to a given room or viewpoint"""

@@ -1,7 +1,5 @@
 import rospy
 from itr_coursework.msg import Observation
-from itr_coursework.srv import LookupObject, LookupObjectResponse
-from geometry_msgs.msg import Pose2D
 
 class Observations:
     """
@@ -12,7 +10,7 @@ class Observations:
     """
 
     def __init__(self):
-        self.entries = []
+        self.observations = []
         self.observation_subscriber = rospy.Subscriber(
             "/packing/observations",
             Observation,
@@ -20,11 +18,11 @@ class Observations:
         )
 
     def observation_callback(self, msg):
-        self.entries.insert(0, msg) #* prepend so recent memories to the front
+        self.observations.insert(0, msg) #* prepend so recent memories to the front
 
     def find(self, category):
         return next(
-           (entry.viewpoint for entry in self.entries if entry.category == category), 
+           (ob for ob in self.observations if ob.category == category), 
            None
         )
        

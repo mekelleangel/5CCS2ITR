@@ -1,6 +1,5 @@
 """
-Memory node to save all data we need to retrieve later. Should be started by launch file?
-Or, initialise it in machine and pass it to states?
+Memory node to save all data we need to retrieve later.
 """
 
 import rospy
@@ -8,61 +7,49 @@ import tf2_ros as tf2
 from geometry_msgs.msg import Pose2D
 from tf.transformations import euler_from_quaternion
 
-from itr_coursework.srv import FindObject, FindObjectResponse, FindOwner, FindOwnerResponse #*
+import threading
 
-from navigation import Map
+from itr_coursework.srv import FindObject, FindObjectResponse, FindOwner, FindOwnerResponse #*
+from itr_coursework.msg import Observation
+
 from .observations import Observations
 
 class Memory:
     def __init__(self):
-        self.map = Map()
-        self.requestable_items = []
-        self.observations = Observations()
-        self.object_viewpoint: Pose2D | None = None
-        self.owner_position = Pose2D()
-        self.find_object_service = rospy.Service(
+        self._tf_buffer = tf2.Buffer()
+        self._tf_listener = tf2.TransformListener(self._tf_buffer)
+        self._find_object_service = rospy.Service(
             "/find_object",
             FindObject,
-            self.find_object_callback
+            self._find_object_callback
         )
-        self.find_owner_service = rospy.Service(
-            "/find_owner",
-            FindOwner,
-            self.find_owner_callback
-        )
+
+        self.find_object_event = threading.Event()
+        self.requestable_items = [] #*
+        self.observations = Observations()
+        self.requested_object = ""
+        self.remedy_observation: Observation | None = None
         
-    def find_object_callback(self, request):
-        viewpoint = self.observations.find(request.object_name)
-        if viewpoint:
-            seen = True
-            self.object_viewpoint = viewpoint
-            
-        else:
-            seen = False
-            roomE = self.map.get_room("E")
-            self.object_viewpoint = Pose2D(roomE.centre.x, roomE.centre.y,)
+    def _find_object_callback(self, request):
+        self.remedy_observation = self.observations.find(request.object_name)
+        seen = False if self.remedy_observation is None else True
+
+        self.requested_object = request.object_name
+        self.find_object_event.set()
+        
 
         return FindObjectResponse(seen=seen)
 
-    def find_owner_callback(self, request):
-        return FindOwnerResponse(position = self.owner_position)
-
-    def save_owner_position(self, pose):
-        self.owner_position.x = pose.x
-        self.owner_position.y = pose.y
-        # theta?
-
     def get_pose_at_time(self, timestamp):
         try:
-            transform = tf2.Buffer().lookup_transform(
+            transform = self._tf_buffer.lookup_transform(
                 "map",
                 "base_footprint",
                 timestamp,
                 rospy.Duration(1)
             )
         except (tf2.LookupException, tf2.ConnectivityException, tf2.ExtrapolationException) as e:
-            rospy.logwarn("Could not get pose")
-            return None
+            raise RuntimeError("TF lookup failed: could not determine robot pose in map frame")
 
         pose = Pose2D()
         pose.x = transform.transform.translation.x

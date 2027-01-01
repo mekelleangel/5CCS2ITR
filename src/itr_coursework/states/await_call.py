@@ -8,7 +8,7 @@ class AwaitCall(smach.State):
         smach.State.__init__(
             self,
             outcomes = ["received", "preempted"],
-            output_keys = ["owner_room"]
+            output_keys = ["target_room"]
         )
         self.handler = call_handler
         self.controller = VelocityController()

@@ -1,3 +1,4 @@
+from .image_processor import ImageProcessor
 from .position_estimater_base import BasePositionEstimater
 from .position_estimater_real import RealPositionEstimater
 from .position_estimater_sim import SimPositionEstimater

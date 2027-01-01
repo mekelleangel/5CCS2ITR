@@ -41,7 +41,7 @@ class PositionEstimate:
     bearing: int
     image_stamp: Time
 
-@dataclass
+@dataclass #* needed?
 class Viewpoint:
     pose: Pose2D
     room: Room

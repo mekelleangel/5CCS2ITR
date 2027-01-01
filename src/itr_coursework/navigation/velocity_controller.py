@@ -56,5 +56,9 @@ class VelocityController:
         """Rotate the robot in place"""
         self.drive(angular_z = angular)
 
+    def idle(self):
+        """Keep the robot stationary"""
+        self.drive(0,0)
+
     def approach(self, distance: float = 0.0, bearing: float = 0.0):
         """Calculate and publish a bounded movement command"""

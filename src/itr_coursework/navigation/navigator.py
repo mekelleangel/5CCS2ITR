@@ -11,8 +11,8 @@ from geometry_msgs.msg import Pose2D
 from .map import Map
 
 class Navigator:
-    def __init__(self, map: Map):
-        self.map = map
+    def __init__(self):
+        self.map = Map()
 
     def create_move_goal(self, target):
         """Create move goal to a given room or viewpoint"""

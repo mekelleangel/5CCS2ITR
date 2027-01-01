@@ -30,6 +30,8 @@ def create_state_machine(*args):
     sm.userdata.target_object = ""
     sm.userdata.owner_pose = None
     sm.userdata.message = ""
+    sm.userdata.person_seen_stamp = None
+    sm.userdata.object_seen_stamp = None
 
 
     with sm:
@@ -121,7 +123,7 @@ def create_state_machine(*args):
             (),
             transitions={
                 "found": "COLLECT_OBJECT",
-                "failed": "AWAIT_CALL", #* or return to owner and say failed to find it
+                "failed": "AWAIT_CALL", #* or return to owner and say failed to find it?
                 "preempted": "AWAIT_CALL", #*
             }
         )

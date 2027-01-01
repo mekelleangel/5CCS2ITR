@@ -10,7 +10,7 @@ class ApproachPerson(smach_ros.SimpleActionState):
             ApproachAction,
             goal_cb=self._goal_cb,
             result_cb=self._result_cb,
-            output_keys=["final_distance", "last_seen_stamp"],
+            output_keys=["final_distance", "person_seen_stamp"],
             exec_timeout=rospy.Duration(timeout),
             server_wait_timeout=rospy.Duration(5.0),
         )
@@ -20,7 +20,7 @@ class ApproachPerson(smach_ros.SimpleActionState):
     
     def _result_cb(self, userdata, status, result):
         if status == GoalStatus.SUCCEEDED and result.success:
-            userdata.last_seen_stamp = result.last_seen
+            userdata.person_seen_stamp = result.last_seen
             userdata.person_distance = result.distance #* use this to calc owner position then save as userdata.owner_pose or something
             return "succeeded"
         return "aborted"

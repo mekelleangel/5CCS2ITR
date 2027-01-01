@@ -14,14 +14,14 @@ class MeetPerson(smach_ros.ServiceState):
             Meet,
             request_cb=self._request_cb,
             response_cb=self._response_cb,
-            input_keys=["simulation", "last_seen_stamp", "person_distance"],
+            input_keys=["simulation", "person_seen_stamp", "person_distance"],
             output_keys=["owner_pose"],
             server_wait_timeout=rospy.Duration(5.0)
         )
 
     def _request_cb(self, userdata, request):
         req = MeetRequest()
-        req.stamp = userdata.last_seen_stamp
+        req.stamp = userdata.person_seen_stamp
         return req
 
     def _response_cb(self, userdata, response):
@@ -31,7 +31,7 @@ class MeetPerson(smach_ros.ServiceState):
         if userdata.simulation == True:
             try:
                 userdata.owner_pose = pose_utils.add_distance_to_pose(
-                    self.memory.get_pose_at_time(userdata.last_seen_stamp),
+                    self.memory.get_pose_at_time(userdata.person_seen_stamp),
                     userdata.person_distance
                 )
             except RuntimeError as e:

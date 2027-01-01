@@ -29,6 +29,7 @@ def create_state_machine(*args):
     sm.userdata.target_pose = None
     sm.userdata.target_object = ""
     sm.userdata.owner_pose = None
+    sm.userdata.message = ""
 
 
     with sm:
@@ -44,17 +45,18 @@ def create_state_machine(*args):
         smach.StateMachine.add(
             "ACTIVATE",
             smach.CBState(
-                states.activate_cb(image_processor),
+                states.activate_cb,
+                cb_args = [image_processor],
                 outcomes = ["succeeded"]
             ),
             transitions = {
-                "succeeded": "GO_TO_TARGET_ROOM"
+                "succeeded": "GO_TO_OWNER"
             }
         )
 
         smach.StateMachine.add(
-            "GO_TO_TARGET_ROOM",
-            states.GoToTargetRoom(navigator),
+            "GO_TO_OWNER",
+            states.GoToTargetPose(navigator),
             transitions={
                 "succeeded": "APPROACH_PERSON",
                 "aborted": "AWAIT_CALL", #*
@@ -86,7 +88,83 @@ def create_state_machine(*args):
             "GET_OBJECT_REQUEST",
             states.GetObjectRequest(memory, map),
             transitions={
-                "received": "RETRIEVE_OBJECT",
+                "object_seen": "GO_TO_OBJECT",
+                "object_not_seen": "GO_TO_ROOM_E",
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+
+        smach.StateMachine.add(
+            "GO_TO_OBJECT",
+            states.GoToTargetPose(navigator),
+            transitions={
+                "succeeded": "COLLECT_OBJECT",
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+
+        smach.StateMachine.add(
+            "GO_TO_ROOM_E",
+            states.GoToTargetPose(navigator),
+            transitions={
+                "succeeded": "SEARCH_FOR_OBJECT",
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+
+        # ---- BELOW NOT FINISHED ---------
+
+        smach.StateMachine.add(
+            "SEARCH_FOR_OBJECT",
+            (),
+            transitions={
+                "found": "COLLECT_OBJECT",
+                "failed": "AWAIT_CALL", #* or return to owner and say failed to find it
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+        
+        smach.StateMachine.add(
+            "COLLECT_OBJECT",
+            (),
+            transitions={
+                "succeeded": "PREPARE_RETURN",
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+        
+        smach.StateMachine.add(
+            "PREPARE_RETURN",
+            smach.CBState(
+                states.prepare_return_cb,
+                outcomes = ["succeeded"],
+                input_keys = ["owner_pose", "target_object"],
+                output_keys = ["target_pose", "message"]
+            ),
+            transitions={
+                "succeeded": "RETURN_TO_OWNER"
+            }
+        )
+        
+        smach.StateMachine.add(
+            "RETURN_TO_OWNER",
+            states.GoToTargetPose(navigator),
+            transitions={
+                "succeeded": "ANNOUNCE_DELIVERY",
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+        
+        smach.StateMachine.add(
+            "ANNOUNCE_DELIVERY",
+            (),
+            transitions={
+                "succeeded": "SEARCH_FOR_OBJECT",
+                "aborted": "AWAIT_CALL", #*
                 "preempted": "AWAIT_CALL", #*
             }
         )

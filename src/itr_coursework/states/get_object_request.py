@@ -22,15 +22,18 @@ class GetObjectRequest(smach.State):
 
             if self.memory.find_object_event.wait(timeout=0.1):
                 userdata.target_object = self.memory.requested_object
+                pose = self.memory.requested_object_viewpoint
 
-                if self.memory.remedy_observation:
-                    userdata.target_pose = self.memory.remedy_observation.viewpoint
+                if pose is not None:
+                    response = "object_seen"
+                    userdata.target_pose = pose
 
                 else:
+                    response = "object_not_seen"
                     room = self.map.get_room("E")
                     userdata.target_pose = Pose2D(room.centre.x, room.centre.y)
 
                 self.memory.find_object_event.clear()
-                return "received"
+                return response
             
         return "preempted"

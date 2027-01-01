@@ -28,13 +28,14 @@ class Memory:
         self.requestable_items = [] #*
         self.observations = Observations()
         self.requested_object = ""
-        self.remedy_observation: Observation | None = None
+        self.requested_object_viewpoint: Pose2D | None = None
         
     def _find_object_callback(self, request):
-        self.remedy_observation = self.observations.find(request.object_name)
-        seen = False if self.remedy_observation is None else True
+        observation = self.observations.find(request.object_name)
+        seen = False if observation is None else True
 
         self.requested_object = request.object_name
+        self.requested_object_viewpoint = observation.viewpoint if observation else None
         self.find_object_event.set()
         
 

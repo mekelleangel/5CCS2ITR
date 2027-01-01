@@ -2,13 +2,14 @@ import rospy
 import smach
 
 from navigation import VelocityController
+from geometry_msgs.msg import Pose2D
 
 class AwaitCall(smach.State):
     def __init__(self, call_handler):
         smach.State.__init__(
             self,
             outcomes = ["received", "preempted"],
-            output_keys = ["target_room"]
+            output_keys = ["target_pose"]
         )
         self.handler = call_handler
         self.controller = VelocityController()
@@ -21,7 +22,8 @@ class AwaitCall(smach.State):
 
             self.controller.idle()
             if self.handler.received_call.wait(timeout=0.1):
-                userdata.target_room = self.handler.owner_room
+                room = self.map.get_room(self.handler.owner_room)
+                userdata.target_pose = Pose2D(room.x, room.y)
                 self.handler.reset()
                 return "received"
             

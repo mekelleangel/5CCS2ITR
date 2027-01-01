@@ -52,7 +52,7 @@ class VelocityController:
 
         self.drive(0.0, 0.0)
             
-    def rotate(self, angular: float = 0.5):
+    def rotate(self, angular: float = 0.4):
         """Rotate the robot in place"""
         self.drive(angular_z = angular)
 

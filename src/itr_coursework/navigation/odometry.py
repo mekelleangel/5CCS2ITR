@@ -67,3 +67,7 @@ class OdometryTracker:
         with self._lock:
             return self.linear_speed < 0.01 and self.angular_speed < 0.02
 
+    @property
+    def fully_rotated(self):
+        pass
+

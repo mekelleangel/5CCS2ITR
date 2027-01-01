@@ -3,9 +3,9 @@ import smach
 import smach_ros
 
 # can change import lines when sourced setup
-from src.itr_coursework.navigation import Navigator, Map
+from src.itr_coursework.navigation import Map, Navigator,VelocityController
 from src.itr_coursework.perception import ImageProcessor
-from src.itr_coursework.handlers import CallHandler
+from src.itr_coursework.handlers import CallHandler, RecentImageHandler
 from src.itr_coursework import states, Memory
 
 def create_components():
@@ -18,8 +18,10 @@ def create_state_machine(*args):
     map = Map()
     memory = Memory()
     navigator = Navigator(map)
+    controller = VelocityController()
     image_processor = ImageProcessor(memory)
     call_handler = CallHandler()
+    recent_image_handler = RecentImageHandler()
 
     # create state machine
     sm = smach.StateMachine(outcomes = ["FINISHED"]) #* add 'aborted' or 'failed' state for when shit oes wrong?
@@ -57,7 +59,7 @@ def create_state_machine(*args):
 
         smach.StateMachine.add(
             "GO_TO_OWNER",
-            states.GoToTargetPose(navigator),
+            states.GoToTargetPose(navigator, controller),
             transitions={
                 "succeeded": "APPROACH_OWNER",
                 "aborted": "AWAIT_CALL", #*
@@ -97,7 +99,7 @@ def create_state_machine(*args):
 
         smach.StateMachine.add(
             "GO_TO_OBJECT",
-            states.GoToTargetPose(navigator),
+            states.GoToTargetPose(navigator, controller),
             transitions={
                 "succeeded": "COLLECT_OBJECT",
                 "aborted": "AWAIT_CALL", #*
@@ -107,7 +109,7 @@ def create_state_machine(*args):
 
         smach.StateMachine.add(
             "GO_TO_ROOM_E",
-            states.GoToTargetPose(navigator),
+            states.GoToTargetPose(navigator, controller),
             transitions={
                 "succeeded": "SEARCH_FOR_OBJECT",
                 "aborted": "AWAIT_CALL", #*
@@ -129,7 +131,7 @@ def create_state_machine(*args):
         
         smach.StateMachine.add(
             "COLLECT_OBJECT",
-            states.CollectObject(),
+            states.CollectObject(recent_image_handler),
             transitions={
                 "succeeded": "PREPARE_RETURN",
                 "aborted": "AWAIT_CALL", #*
@@ -152,7 +154,7 @@ def create_state_machine(*args):
         
         smach.StateMachine.add(
             "RETURN_TO_OWNER",
-            states.GoToTargetPose(navigator),
+            states.GoToTargetPose(navigator, controller),
             transitions={
                 "succeeded": "REAPPROACH_OWNER",
                 "aborted": "AWAIT_CALL", #*

@@ -22,7 +22,7 @@ def create_state_machine(*args):
     call_handler = CallHandler()
 
     # create state machine
-    sm = smach.StateMachine(outcomes = ["finished"])
+    sm = smach.StateMachine(outcomes = ["FINISHED"]) #* add 'aborted' or 'failed' state for when shit oes wrong?
 
     sm.userdata.simulation = True #* flag gets set by
     sm.userdata.target_room = ""
@@ -60,14 +60,14 @@ def create_state_machine(*args):
             "GO_TO_OWNER",
             states.GoToTargetPose(navigator),
             transitions={
-                "succeeded": "APPROACH_PERSON",
+                "succeeded": "APPROACH_OWNER",
                 "aborted": "AWAIT_CALL", #*
                 "preempted": "AWAIT_CALL", #*
             }
         )
 
         smach.StateMachine.add(
-            "APPROACH_PERSON",
+            "APPROACH_OWNER",
             states.ApproachPerson(),
             transitions={
                 "succeeded": "MEET_PERSON",
@@ -130,7 +130,7 @@ def create_state_machine(*args):
         
         smach.StateMachine.add(
             "COLLECT_OBJECT",
-            (),
+            states.CollectObject(),
             transitions={
                 "succeeded": "PREPARE_RETURN",
                 "aborted": "AWAIT_CALL", #*
@@ -155,6 +155,17 @@ def create_state_machine(*args):
             "RETURN_TO_OWNER",
             states.GoToTargetPose(navigator),
             transitions={
+                "succeeded": "REAPPROACH_OWNER",
+                "aborted": "AWAIT_CALL", #*
+                "preempted": "AWAIT_CALL", #*
+            }
+        )
+
+        #* remove this if dont implement approach person
+        smach.StateMachine.add(
+            "REAPPROACH_OWNER",
+            states.ApproachPerson(),
+            transitions={
                 "succeeded": "ANNOUNCE_DELIVERY",
                 "aborted": "AWAIT_CALL", #*
                 "preempted": "AWAIT_CALL", #*
@@ -163,11 +174,13 @@ def create_state_machine(*args):
         
         smach.StateMachine.add(
             "ANNOUNCE_DELIVERY",
-            (),
+            smach.CBState(
+                states.speak_callback,
+                outcomes = ["succeeded"],
+                input_keys = ["message"],
+            ),
             transitions={
-                "succeeded": "SEARCH_FOR_OBJECT",
-                "aborted": "AWAIT_CALL", #*
-                "preempted": "AWAIT_CALL", #*
+                "succeeded": "FINISHED"
             }
         )
 

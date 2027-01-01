@@ -1,7 +1,6 @@
 from geometry_msgs.msg import Pose2D
 import math
 
-#* will need to not return to this exact position when returning to owner
 def add_distance_to_pose(pose: Pose2D, distance: float, bearing: float = 0.0):
     """Return a new Pose2D offset by distance along pose.theta + bearing"""
     heading = pose.theta + bearing
@@ -11,7 +10,7 @@ def add_distance_to_pose(pose: Pose2D, distance: float, bearing: float = 0.0):
         theta = pose.theta
     )
 
-
+#*
 def quaternion_to_yaw(quaternion): pass
 def yaw_to_quaternion(yaw): pass
 def normalize_angle(angle): pass

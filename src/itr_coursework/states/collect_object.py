@@ -10,8 +10,7 @@ class CollectObject(smach_ros.ServiceState):
     #* must do this while stationary
     """
 
-    def __init__(self, memory: Memory):
-        self.memory = memory
+    def __init__(self):
         super().__init__(
             "/packing/collect",
             Collect,

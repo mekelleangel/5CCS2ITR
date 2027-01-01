@@ -31,7 +31,6 @@ def create_state_machine(*args):
     sm.userdata.owner_pose = None
     sm.userdata.message = ""
     sm.userdata.person_seen_stamp = None
-    sm.userdata.object_seen_stamp = None
 
 
     with sm:

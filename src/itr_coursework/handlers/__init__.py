@@ -1,1 +1,2 @@
 from .call_handler import CallHandler
+from .recent_image_handler import RecentImageHandler

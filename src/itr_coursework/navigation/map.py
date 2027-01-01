@@ -7,15 +7,7 @@ from datatypes import Room
 #* Coord in room can be True for more than one Room (doorways, open-plan areas). Decide tie-breaker up front (first match, smallest area, or hysteresis so it doesn't flicker on a boundary).
 #* Make sure (x, y) is in the same coordinate frame as your Room bounds (usually map, not odom—odom drifts).
 
-give coords, get room name
-give coords, get room
-
-give room name, get room object
-give room name, get coords (centre, entrance)
-
-
 should always return room objects because they contain everything we need
-
 give room name, get room object
 give coords, get room object
 

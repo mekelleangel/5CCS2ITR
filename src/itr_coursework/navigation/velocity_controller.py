@@ -3,9 +3,7 @@ Publishes velocity commands- used inside /approach_person.
 """
 
 import rospy
-from move_base_msgs.msg import MoveBaseGoal
-from tf.transformations import quaternion_from_euler
-from geometry_msgs.msg import Pose2D, Vector3, Twist
+from geometry_msgs.msg import Twist
 
 from .odometry import OdometryTracker
 
@@ -53,8 +51,6 @@ class VelocityController:
             self.rate.sleep()
 
         self.drive(0.0, 0.0)
-
-
             
     def rotate(self, angular: float = 0.5):
         """Rotate the robot in place"""

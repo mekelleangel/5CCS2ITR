@@ -1,9 +1,14 @@
+"""
+Memory node to save all data we need to retrieve later. Should be started by launch file?
+Or, initialise it in machine and pass it to states?
+"""
+
 import rospy
 import tf2_ros as tf2
 from geometry_msgs.msg import Pose2D
 from tf.transformations import euler_from_quaternion
 
-from itr_coursework.srv import FindObject, FindObjectResponse
+from itr_coursework.srv import FindObject, FindObjectResponse, FindOwner, FindOwnerResponse #*
 
 from navigation import Map
 from .observations import Observations
@@ -20,6 +25,11 @@ class Memory:
             FindObject,
             self.find_object_callback
         )
+        self.find_owner_service = rospy.Service(
+            "/find_owner",
+            FindOwner,
+            self.find_owner_callback
+        )
         
     def find_object_callback(self, request):
         viewpoint = self.observations.find(request.object_name)
@@ -33,6 +43,9 @@ class Memory:
             self.object_viewpoint = Pose2D(roomE.centre.x, roomE.centre.y,)
 
         return FindObjectResponse(seen=seen)
+
+    def find_owner_callback(self, request):
+        return FindOwnerResponse(position = self.owner_position)
 
     def save_owner_position(self, pose):
         self.owner_position.x = pose.x

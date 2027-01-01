@@ -33,13 +33,14 @@ def create_state_machine(*args):
     sm.userdata.owner_pose = None
     sm.userdata.message = ""
     sm.userdata.person_seen_stamp = None
+    sm.userdata.object_seen_stamp = None
 
 
     with sm:
 
         smach.StateMachine.add(
             "AWAIT_CALL",
-            states.AwaitCall(call_handler),
+            states.AwaitCall(call_handler, controller),
             transitions = {
                 "received": "ACTIVATE"
             }
@@ -117,11 +118,9 @@ def create_state_machine(*args):
             }
         )
 
-        # ---- BELOW NOT FINISHED ---------
-
         smach.StateMachine.add(
             "SEARCH_FOR_OBJECT",
-            (),
+            states.SearchForObject(recent_image_handler, controller),
             transitions={
                 "found": "COLLECT_OBJECT",
                 "failed": "AWAIT_CALL", #* or return to owner and say failed to find it?

@@ -5,14 +5,14 @@ from navigation import VelocityController
 from geometry_msgs.msg import Pose2D
 
 class AwaitCall(smach.State):
-    def __init__(self, call_handler):
+    def __init__(self, call_handler, controller: VelocityController):
         smach.State.__init__(
             self,
             outcomes = ["received", "preempted"],
             output_keys = ["target_pose"]
         )
         self.handler = call_handler
-        self.controller = VelocityController()
+        self.controller = controller
 
     def execute(self, userdata):
         while not rospy.is_shutdown():

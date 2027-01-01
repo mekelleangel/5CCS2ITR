@@ -4,5 +4,5 @@ from .go_to_target_pose import GoToTargetPose
 from .approach_person import ApproachPerson
 from .meet_person import MeetPerson
 from .get_object_request import GetObjectRequest
-# from .search_for_object import SearchForObject
+from .search_for_object import SearchForObject
 from .collect_object import CollectObject

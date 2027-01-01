@@ -7,11 +7,7 @@ import math
 import threading
 
 
-def angle_difference(alpha, beta):
-    return math.atan2(
-        math.sin(alpha - beta),
-        math.cos(alpha - beta)
-    )
+from navigation.pose_utils import angle_difference
 
 class OdometryTracker:
     def __init__(self, timeout: float = 5.0):

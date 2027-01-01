@@ -18,7 +18,7 @@ class CollectObject(smach_ros.ServiceState):
         )
 
     def _request_cb(self, userdata, request):
-        stamp = self.handler.get_fresh_image_stamp(
+        stamp = userdata.object_seen_stamp or self.handler.get_fresh_image_stamp(
             userdata.target_object, rospy.Time.now()
         )
         if stamp is None:
